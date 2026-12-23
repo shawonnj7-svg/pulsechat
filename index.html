@@ -410,7 +410,6 @@
       vertical-align: middle;
     }
 
-    /* Chat Pane */
     .chat-pane { flex: 1; display: flex; flex-direction: column; position: relative; }
 
     #empty-chat-state {
@@ -471,7 +470,6 @@
     .call-btn.audio:hover { background: rgba(16, 185, 129, 0.25); border-color: var(--success); }
     .call-btn.video:hover { background: rgba(6, 182, 212, 0.25); border-color: var(--accent-secondary); }
 
-    /* Group Ongoing Call Banner */
     #group-call-banner {
       display: none;
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.25));
@@ -482,11 +480,7 @@
       gap: 10px;
     }
 
-    #group-call-banner span {
-      font-size: 13px;
-      font-weight: 600;
-      color: #6ee7b7;
-    }
+    #group-call-banner span { font-size: 13px; font-weight: 600; color: #6ee7b7; }
 
     #messages-container {
       flex: 1;
@@ -540,22 +534,8 @@
       border-bottom-left-radius: 4px;
     }
 
-    .msg-sender-name {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      margin-bottom: 3px;
-      color: #67e8f9;
-    }
-
-    .msg-meta {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      margin-top: 5px;
-    }
-
+    .msg-sender-name { display: block; font-size: 11px; font-weight: 700; margin-bottom: 3px; color: #67e8f9; }
+    .msg-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 5px; }
     .msg-time { font-size: 10px; color: rgba(255, 255, 255, 0.65); }
 
     .receipt-pill {
@@ -757,7 +737,7 @@
     .admin-user-meta h5 { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .admin-user-meta p { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* ================= 4. INCOMING CALL & CALL OVERLAY (1-ON-1 + GROUP GRID) ================= */
+    /* ================= 4. INCOMING CALL & CALL OVERLAY ================= */
     #incoming-modal {
       display: none;
       position: fixed;
@@ -835,7 +815,6 @@
     .call-top-bar h3 { font-size: 19px; }
     .call-top-bar span { font-size: 13px; color: var(--accent-secondary); }
 
-    /* 1-on-1 stage */
     .video-stage {
       flex: 1;
       position: relative;
@@ -857,25 +836,25 @@
       position: absolute;
       bottom: 18px;
       right: 18px;
-      width: 155px;
-      height: 112px;
+      width: 215px;
+      height: 160px;
       object-fit: cover;
-      border-radius: 14px;
-      border: 2px solid var(--accent-secondary);
+      border-radius: 16px;
+      border: 2.5px solid var(--accent-secondary);
       background: #1e293b;
-      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      z-index: 15;
     }
 
     #audio-only-stage { display: none; position: absolute; text-align: center; }
 
-    /* Group Call Multi-Tile Grid */
     #group-video-grid {
       display: none;
       flex: 1;
       margin: 14px auto;
       width: 100%;
       max-width: 1080px;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
       gap: 12px;
       overflow-y: auto;
       align-content: center;
@@ -886,7 +865,7 @@
       background: #111827;
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 18px;
-      min-height: 185px;
+      min-height: 215px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -903,8 +882,8 @@
     }
 
     .group-tile-avatar {
-      width: 70px;
-      height: 70px;
+      width: 72px;
+      height: 72px;
       border-radius: 22px;
       display: flex;
       align-items: center;
@@ -957,7 +936,7 @@
       #app-screen.mobile-chat-open .chat-pane { display: flex; }
       #back-to-contacts-btn { display: flex; }
       .call-btn span { display: none; }
-      #local-video { width: 105px; height: 80px; }
+      #local-video { width: 140px; height: 190px; bottom: 14px; right: 14px; }
     }
   </style>
 </head>
@@ -970,7 +949,7 @@
   <audio id="remote-audio" autoplay playsinline></audio>
   <div id="group-audio-container" style="display:none;"></div>
 
-  <!-- ================= ১. লগইন / সাইন আপ স্ক্রিন ================= -->
+  <!-- ১. লগইন / সাইন আপ -->
   <div id="auth-screen">
     <div class="brand-logo">
       <div class="brand-icon">⚡</div>
@@ -1005,7 +984,7 @@
     </form>
   </div>
 
-  <!-- ================= ২. মেইন মেসেঞ্জার স্ক্রিন ================= -->
+  <!-- ২. মেইন মেসেঞ্জার -->
   <div id="app-screen">
     <aside class="sidebar">
       <div class="my-profile-bar">
@@ -1064,7 +1043,6 @@
           </div>
         </div>
 
-        <!-- গ্রুপ কল চলমান ব্যানার -->
         <div id="group-call-banner">
           <span id="group-call-banner-text">📞 গ্রুপ কল চলছে...</span>
           <button class="btn-sm verify" id="join-group-call-btn">📞 Join Call</button>
@@ -1080,7 +1058,7 @@
     </main>
   </div>
 
-  <!-- ================= ৩. নতুন গ্রুপ তৈরি মডাল ================= -->
+  <!-- ৩. নতুন গ্রুপ তৈরি মডাল -->
   <div id="create-group-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -1106,7 +1084,7 @@
     </div>
   </div>
 
-  <!-- ================= ৪. গ্রুপ তথ্য ও নতুন মেম্বার অ্যাড মডাল ================= -->
+  <!-- ৪. গ্রুপ তথ্য ও মেম্বার অ্যাড মডাল -->
   <div id="group-info-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -1130,7 +1108,7 @@
     </div>
   </div>
 
-  <!-- ================= ৫. প্রোফাইল এডিট মডাল ================= -->
+  <!-- ৫. প্রোফাইল এডিট মডাল -->
   <div id="profile-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -1220,7 +1198,7 @@
     </div>
   </div>
 
-  <!-- ================= ৬. অ্যাডমিন প্যানেল মডাল ================= -->
+  <!-- ৬. অ্যাডমিন প্যানেল -->
   <div id="admin-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
@@ -1235,7 +1213,7 @@
     </div>
   </div>
 
-  <!-- ================= ৭. ইনকামিং কল মডাল ================= -->
+  <!-- ৭. ইনকামিং কল মডাল -->
   <div id="incoming-modal">
     <div class="incoming-card">
       <div class="pulse-ring" id="incoming-icon">📞</div>
@@ -1248,14 +1226,13 @@
     </div>
   </div>
 
-  <!-- ================= ৮. অ্যাক্টিভ কল ওভারলে (১-অন-১ + গ্রুপ গ্রিড) ================= -->
+  <!-- ৮. অ্যাক্টিভ কল ওভারলে -->
   <div id="call-overlay">
     <div class="call-top-bar">
       <h3 id="call-peer-name">Call</h3>
       <span id="call-status-label">সংযুক্ত হচ্ছে...</span>
     </div>
 
-    <!-- ১-অন-১ কল স্টেজ -->
     <div class="video-stage" id="single-video-stage">
       <video id="remote-video" autoplay playsinline muted></video>
       <video id="local-video" autoplay playsinline muted></video>
@@ -1265,7 +1242,6 @@
       </div>
     </div>
 
-    <!-- গ্রুপ কল গ্রিড -->
     <div id="group-video-grid"></div>
 
     <div class="call-bottom-controls">
@@ -1275,7 +1251,6 @@
     </div>
   </div>
 
-  <!-- ================= FIREBASE & WEBRTC SCRIPT ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -1327,9 +1302,8 @@
 
     const ADMIN_EMAIL = "shagorshaikh851@gmail.com";
     const VAPID_KEY = "BIzUPbErXLUvv9ZCj_yX1rF0L_CKFglXdwIZmETFD21Wz8Gzh-2cgxovqALCivu_5aRid_PcMnkwAaN0mHvknUY";
-    const PUSH_API_URL = "/api/send-push";
+    const PUSH_API_URL = "https://pulsechat-push1.shawonnj7.workers.dev";
 
-    // ================= SOUND MANAGER =================
     const SOUND_FILES = {
       ring: ["ring.file", "ring.mp3", "ring.wav", "ring.ogg", "ring.m4a"],
       sent: ["sent.file", "sent.mp3", "sent.wav", "sent.ogg", "sent.m4a"],
@@ -1564,7 +1538,6 @@
       playSynthReceived();
     }
 
-    // ================= FIREBASE & WEBRTC CONFIG =================
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = initializeFirestore(app, { experimentalForceLongPolling: true });
@@ -1633,7 +1606,6 @@
       return dateObj.toLocaleDateString("bn-BD", { day: "numeric", month: "short", year: "numeric" });
     }
 
-    // DOM Elements
     const initialLoader = document.getElementById("initial-loader");
     const dbBanner = document.getElementById("db-warning-banner");
     const authScreen = document.getElementById("auth-screen");
@@ -1680,7 +1652,6 @@
     const startAudioCallBtn = document.getElementById("start-audio-call-btn");
     const startVideoCallBtn = document.getElementById("start-video-call-btn");
 
-    // Group Modals
     const createGroupModal = document.getElementById("create-group-modal");
     const closeCreateGroupBtn = document.getElementById("close-create-group-btn");
     const createGroupForm = document.getElementById("create-group-form");
@@ -1700,7 +1671,6 @@
     const groupInfoMsg = document.getElementById("group-info-msg");
     const leaveGroupBtn = document.getElementById("leave-group-btn");
 
-    // Profile Modal
     const profileModal = document.getElementById("profile-modal");
     const profileModalTitle = document.getElementById("profile-modal-title");
     const closeProfileBtn = document.getElementById("close-profile-btn");
@@ -1748,7 +1718,6 @@
     const toggleCamBtn = document.getElementById("toggle-cam-btn");
     const endCallBtn = document.getElementById("end-call-btn");
 
-    // App State
     let isSignupMode = false;
     let isSigningUp = false;
     let currentUser = null;
@@ -1773,8 +1742,7 @@
     let lastChatMsgTimes = {};
     let lastGroupMsgTimes = {};
 
-    // Active Chat Selection (either 1-on-1 OR Group)
-    let activeChatType = null; // 'direct' | 'group'
+    let activeChatType = null;
     let selectedPeer = null;
     let selectedGroup = null;
     let selectedGroupMemberDraft = new Set();
@@ -1792,51 +1760,102 @@
     let authReloadTimer = null;
     let uiRefreshTimer = null;
 
-    // 1-on-1 WebRTC State
     let pc = null;
     let localStream = null;
     let remoteStream = null;
     let activeCallRef = null;
     let callActive = false;
-    let callMode = "direct"; // 'direct' | 'group'
+    let callMode = "direct";
     let pendingCallDoc = null;
+    let queuedNativeCallAction = null;
+    let handledNativeCallAction = "";
     let pendingCandidates = [];
     let unsubActiveCallDoc = null;
     let unsubCallCandidates = null;
     let timerInterval = null;
 
-    // Group Mesh WebRTC State
     let activeGroupCallId = null;
     let activeGroupSessionId = null;
     let activeGroupCallIsVideo = false;
-    let groupPeers = {}; // uid -> { pc, remoteStream, audioEl, tileEl, unsubSig, unsubCands, pendingCands }
+    let groupPeers = {};
     let unsubGroupParticipants = null;
     let unsubGroupCallRoot = null;
     let groupHeartbeatTimer = null;
 
     initSoundFiles();
 
+    // ================= NATIVE ANDROID BRIDGE =================
+    function saveNativeTokenToFirestore() {
+      try {
+        const nativeToken = window.PulseNative?.getFcmToken?.();
+        if (nativeToken && currentUser?.uid) {
+          updateDoc(doc(db, "users", currentUser.uid), { nativeFcmToken: nativeToken }).catch(() => {});
+          enablePushBtn.classList.remove("push-pending");
+          enablePushBtn.classList.add("push-ok");
+        }
+      } catch {}
+    }
+
+    function handleNativeCallAction(action, callId) {
+      if (!action || !callId || handledNativeCallAction === action + ":" + callId) return;
+      queuedNativeCallAction = { action, callId };
+
+      if (!currentUser) return; // লগইন হলে enterApp() থেকে আবার চলবে
+
+      if (action === "reject") {
+        updateDoc(doc(db, "calls", callId), { status: "ended" }).catch(() => {});
+        handledNativeCallAction = action + ":" + callId;
+        queuedNativeCallAction = null;
+        return;
+      }
+      if (action === "accept" && pendingCallDoc?.id === callId) {
+        handledNativeCallAction = action + ":" + callId;
+        queuedNativeCallAction = null;
+        acceptCallBtn.click();
+        return;
+      }
+      if (groupsMap[callId]) {
+        handledNativeCallAction = action + ":" + callId;
+        queuedNativeCallAction = null;
+        selectGroup(groupsMap[callId]);
+      }
+    }
+
+    window.addEventListener("pulse-native-call-action", (event) => {
+      const d = event.detail || {};
+      handleNativeCallAction(d.action, d.callId);
+    });
+
+    window.addEventListener("pulse-native-token-ready", (event) => {
+      const token = event.detail?.token;
+      if (token && currentUser?.uid) {
+        updateDoc(doc(db, "users", currentUser.uid), { nativeFcmToken: token }).catch(() => {});
+        enablePushBtn.classList.remove("push-pending");
+        enablePushBtn.classList.add("push-ok");
+      }
+    });
+
     // ================= PUSH NOTIFICATIONS =================
     async function registerPushNotifications(askUser = false) {
-      if (!messaging || !("serviceWorker" in navigator) || !("Notification" in window) || !currentUser) {
-        if (askUser) alert("এই ব্রাউজারে পুশ নোটিফিকেশন সাপোর্ট নেই। Chrome দিয়ে ওপেন করুন।");
+      if (window.PulseNative) {
+        saveNativeTokenToFirestore();
+        if (askUser) alert("✅ নেটিভ অ্যাপের ব্যাকগ্রাউন্ড কল ও মেসেজ নোটিফিকেশন চালু আছে!");
         return;
       }
 
+      if (!messaging || !("serviceWorker" in navigator) || !("Notification" in window) || !currentUser) {
+        if (askUser) alert("এই ব্রাউজারে পুশ নোটিফিকেশন সাপোর্ট নেই।");
+        return;
+      }
       try {
         if (Notification.permission === "default" && !askUser) return;
         const perm = await Notification.requestPermission();
         if (perm !== "granted") {
-          if (askUser) alert("ফোনের সেটিংস থেকে এই সাইটের Notification পারমিশন Allow করুন।");
+          if (askUser) alert("ফোনের সেটিংস থেকে Notification পারমিশন Allow করুন।");
           return;
         }
-
-        const reg = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
-        const token = await getToken(messaging, {
-          vapidKey: VAPID_KEY,
-          serviceWorkerRegistration: reg
-        });
-
+        const reg = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+        const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
         if (token) {
           await updateDoc(doc(db, "users", currentUser.uid), { fcmToken: token }).catch(() => {});
           enablePushBtn.classList.remove("push-pending");
@@ -1853,22 +1872,48 @@
       registerPushNotifications(true);
     });
 
-    function sendPushToPeer(peerObj, title, body, type) {
-      if (!peerObj?.fcmToken) return;
+    function collectPeerTokens(peerObj) {
+      return Array.from(new Set([peerObj?.nativeFcmToken, peerObj?.fcmToken].filter(Boolean)));
+    }
+
+    function sendPushToPeer(peerObj, title, body, type, extra = {}) {
+      const tokens = collectPeerTokens(peerObj);
+      if (tokens.length === 0) return;
       fetch(PUSH_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: peerObj.fcmToken, title, body, type })
+        body: JSON.stringify({
+          tokens,
+          title,
+          body,
+          type,
+          callId: extra.callId || ""
+        })
       }).catch(() => {});
     }
 
-    function sendPushToGroup(groupObj, title, body, type) {
+    function sendPushToGroup(groupObj, title, body, type, extra = {}) {
       if (!groupObj?.members) return;
+      const allTokens = new Set();
       groupObj.members.forEach((uid) => {
-        if (uid !== currentUser.uid && usersMap[uid]?.fcmToken) {
-          sendPushToPeer(usersMap[uid], title, body, type);
+        if (uid !== currentUser.uid && usersMap[uid]) {
+          collectPeerTokens(usersMap[uid]).forEach((t) => allTokens.add(t));
         }
       });
+      const tokens = Array.from(allTokens);
+      if (tokens.length === 0) return;
+
+      fetch(PUSH_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tokens,
+          title,
+          body,
+          type,
+          callId: extra.callId || ""
+        })
+      }).catch(() => {});
     }
 
     function setupSoundPicker(key, testBtnId, pickBtnId, inputId) {
@@ -1888,11 +1933,8 @@
               }
             }, 4500);
           }
-        } else if (key === "sent") {
-          playSentSound();
-        } else {
-          playReceivedSound();
-        }
+        } else if (key === "sent") playSentSound();
+        else playReceivedSound();
       });
 
       const fileInput = document.getElementById(inputId);
@@ -1900,10 +1942,7 @@
       fileInput.addEventListener("change", (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        if (file.size > 1500000) {
-          showProfileAlert("অডিও ফাইলটি ১.৫ MB-এর কম হতে হবে।", true);
-          return;
-        }
+        if (file.size > 1500000) { showProfileAlert("অডিও ফাইলটি ১.৫ MB-এর কম হতে হবে।", true); return; }
         const reader = new FileReader();
         reader.onload = (ev) => {
           localStorage.setItem("pulse_custom_sound_" + key, ev.target.result);
@@ -1957,7 +1996,6 @@
       }
     }
 
-    // ================= 1. AUTH =================
     tabLogin.addEventListener("click", () => {
       isSignupMode = false;
       tabLogin.classList.add("active");
@@ -2102,11 +2140,10 @@
 
       updateAudioUnlockBanner();
       registerPushNotifications(false);
+      saveNativeTokenToFirestore();
+      setTimeout(saveNativeTokenToFirestore, 2000);
 
-      updateDoc(doc(db, "users", user.uid), {
-        online: true,
-        lastSeen: serverTimestamp()
-      }).catch(() => {});
+      updateDoc(doc(db, "users", user.uid), { online: true, lastSeen: serverTimestamp() }).catch(() => {});
 
       listenDeletedUids();
       listenMyProfile();
@@ -2114,6 +2151,12 @@
       loadRecentChats();
       loadMyGroups();
       listenForIncomingCalls();
+
+      if (queuedNativeCallAction) {
+        const qa = queuedNativeCallAction;
+        queuedNativeCallAction = null;
+        handleNativeCallAction(qa.action, qa.callId);
+      }
 
       if (authReloadTimer) clearInterval(authReloadTimer);
       authReloadTimer = setInterval(() => {
@@ -2132,10 +2175,7 @@
       unsubDeletedUids = onSnapshot(collection(db, "deletedUids"), (snap) => {
         deletedUidsSet = new Set();
         snap.forEach((d) => deletedUidsSet.add(d.id));
-        if (currentUser && deletedUidsSet.has(currentUser.uid)) {
-          signOut(auth);
-          return;
-        }
+        if (currentUser && deletedUidsSet.has(currentUser.uid)) { signOut(auth); return; }
         renderContacts();
       }, () => {});
     }
@@ -2173,16 +2213,12 @@
     logoutBtn.addEventListener("click", async () => {
       stopIncomingRing();
       if (callActive) await hangUpCall();
-      if (currentUser) {
-        updateDoc(doc(db, "users", currentUser.uid), { online: false, lastSeen: serverTimestamp() }).catch(() => {});
-      }
+      if (currentUser) updateDoc(doc(db, "users", currentUser.uid), { online: false, lastSeen: serverTimestamp() }).catch(() => {});
       await signOut(auth);
     });
 
     window.addEventListener("beforeunload", () => {
-      if (currentUser) {
-        updateDoc(doc(db, "users", currentUser.uid), { online: false }).catch(() => {});
-      }
+      if (currentUser) updateDoc(doc(db, "users", currentUser.uid), { online: false }).catch(() => {});
     });
 
     function cleanupOnLogout() {
@@ -2225,7 +2261,6 @@
       activeChatContainer.style.display = "none";
     }
 
-    // ================= 2. PROFILE EDIT, LOGO & PHONE OTP =================
     function clearRecaptcha() {
       if (recaptchaVerifier) { try { recaptchaVerifier.clear(); } catch {} recaptchaVerifier = null; }
       recaptchaContainer.innerHTML = "";
@@ -2333,10 +2368,7 @@
     confirmOtpBtn.addEventListener("click", async () => {
       if (!otpConfirmationResult) return;
       const code = otpCodeInput.value.trim();
-      if (!/^\d{6}$/.test(code)) {
-        showProfileAlert("৬ ডিজিটের সঠিক OTP কোড দিন।", true);
-        return;
-      }
+      if (!/^\d{6}$/.test(code)) { showProfileAlert("৬ ডিজিটের সঠিক OTP কোড দিন।", true); return; }
 
       confirmOtpBtn.disabled = true;
       confirmOtpBtn.textContent = "যাচাই হচ্ছে...";
@@ -2432,10 +2464,7 @@
       const isPhoneChanging = !profilePhoneInput.disabled && e164Phone !== oldPhone;
 
       if (isPhoneChanging) {
-        if (!e164Phone || !/^\+\d{8,15}$/.test(e164Phone)) {
-          showProfileAlert("সঠিক ফোন নাম্বার দিন।", true);
-          return;
-        }
+        if (!e164Phone || !/^\+\d{8,15}$/.test(e164Phone)) { showProfileAlert("সঠিক ফোন নাম্বার দিন।", true); return; }
         if (verifiedPhoneInSession !== e164Phone && auth.currentUser.phoneNumber !== e164Phone) {
           showProfileAlert("⚠️ আগে '📩 OTP পাঠান' দিয়ে আপনার ফোন নাম্বারটি ভেরিফাই করুন!", true);
           return;
@@ -2456,17 +2485,11 @@
             const dbPhoneUpdatedMs = userData.phoneUpdatedAtMs || 0;
 
             if (isPhoneChanging) {
-              if (dbOldPhone && (Date.now() - dbPhoneUpdatedMs < THIRTY_DAYS_MS)) {
-                throw new Error("৩০ দিনের আগে নাম্বার পরিবর্তন করা যাবে না!");
-              }
+              if (dbOldPhone && (Date.now() - dbPhoneUpdatedMs < THIRTY_DAYS_MS)) throw new Error("৩০ দিনের আগে নাম্বার পরিবর্তন করা যাবে না!");
               const newPhoneRef = doc(db, "phoneNumbers", e164Phone);
               const phoneSnap = await transaction.get(newPhoneRef);
-              if (phoneSnap.exists() && phoneSnap.data().uid !== currentUser.uid) {
-                throw new Error("এই নাম্বারটি দিয়ে ইতিমধ্যে আরেকটি অ্যাকাউন্ট খোলা আছে!");
-              }
-              if (dbOldPhone && dbOldPhone !== e164Phone) {
-                transaction.delete(doc(db, "phoneNumbers", dbOldPhone));
-              }
+              if (phoneSnap.exists() && phoneSnap.data().uid !== currentUser.uid) throw new Error("এই নাম্বারটি দিয়ে ইতিমধ্যে আরেকটি অ্যাকাউন্ট খোলা আছে!");
+              if (dbOldPhone && dbOldPhone !== e164Phone) transaction.delete(doc(db, "phoneNumbers", dbOldPhone));
               transaction.set(newPhoneRef, { uid: currentUser.uid, updatedAt: serverTimestamp() });
             }
 
@@ -2542,7 +2565,6 @@
       profileMsg.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
-    // ================= 3. GROUP CREATION & MANAGEMENT =================
     openCreateGroupBtn.addEventListener("click", () => {
       selectedGroupMemberDraft = new Set();
       newGroupNameInput.value = "";
@@ -2552,10 +2574,7 @@
       createGroupModal.style.display = "flex";
     });
 
-    closeCreateGroupBtn.addEventListener("click", () => {
-      createGroupModal.style.display = "none";
-    });
-
+    closeCreateGroupBtn.addEventListener("click", () => { createGroupModal.style.display = "none"; });
     groupMemberSearch.addEventListener("input", renderGroupMemberPicker);
 
     function filterUsersByTerm(term) {
@@ -2575,7 +2594,6 @@
     function renderGroupMemberPicker() {
       const list = filterUsersByTerm(groupMemberSearch.value);
       groupMemberPicker.innerHTML = "";
-
       if (list.length === 0) {
         groupMemberPicker.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:12px; padding:14px;">কোনো ইউজার পাওয়া যায়নি</p>';
         return;
@@ -2584,7 +2602,6 @@
       list.forEach((u) => {
         const label = document.createElement("label");
         label.className = "member-select-row";
-
         const meta = document.createElement("div");
         meta.className = "admin-user-meta";
         const h5 = document.createElement("h5");
@@ -2657,7 +2674,6 @@
       }
     });
 
-    // গ্রুপ ইনফো / নতুন মেম্বার অ্যাড / গ্রুপ ত্যাগ
     groupInfoBtn.addEventListener("click", () => {
       if (!selectedGroup) return;
       groupInfoMsg.style.display = "none";
@@ -2666,10 +2682,7 @@
       groupInfoModal.style.display = "flex";
     });
 
-    closeGroupInfoBtn.addEventListener("click", () => {
-      groupInfoModal.style.display = "none";
-    });
-
+    closeGroupInfoBtn.addEventListener("click", () => { groupInfoModal.style.display = "none"; });
     addMemberSearch.addEventListener("input", renderGroupInfoModal);
 
     function renderGroupInfoModal() {
@@ -2761,14 +2774,11 @@
       }
     });
 
-    // ================= 4. ADMIN PANEL =================
     async function permanentlyRemoveUserFromFirestore(targetUid, targetPhone) {
       await setDoc(doc(db, "deletedUids", targetUid), { deletedAt: serverTimestamp() });
       if (targetPhone) await deleteDoc(doc(db, "phoneNumbers", targetPhone)).catch(() => {});
-
       const chatSnap = await getDocs(query(collection(db, "chats"), where("participants", "array-contains", targetUid)));
       for (const cDoc of chatSnap.docs) await deleteDoc(cDoc.ref).catch(() => {});
-
       await deleteDoc(doc(db, "users", targetUid));
     }
 
@@ -2790,7 +2800,6 @@
       allUsers.forEach((u) => {
         const row = document.createElement("div");
         row.className = "admin-user-row";
-
         const meta = document.createElement("div");
         meta.className = "admin-user-meta";
         const h5 = document.createElement("h5");
@@ -2827,7 +2836,6 @@
       });
     }
 
-    // ================= 5. SIDEBAR: RECENT CHATS + GROUPS + SEARCH =================
     function loadContacts() {
       if (unsubUsers) unsubUsers();
       unsubUsers = onSnapshot(
@@ -2984,13 +2992,9 @@
 
         const combined = [];
         recentChats.forEach((rc) => {
-          if (usersMap[rc.peerUid] && !deletedUidsSet.has(rc.peerUid)) {
-            combined.push(rc);
-          }
+          if (usersMap[rc.peerUid] && !deletedUidsSet.has(rc.peerUid)) combined.push(rc);
         });
-        myGroups.forEach((g) => {
-          combined.push(g);
-        });
+        myGroups.forEach((g) => combined.push(g));
 
         combined.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
 
@@ -3032,7 +3036,6 @@
       }
 
       contactsLabel.textContent = "সার্চ রেজাল্ট";
-
       const matchedGroups = myGroups.filter((g) => (g.name || "").toLowerCase().includes(term));
       const matchedUsers = filterUsersByTerm(term);
 
@@ -3045,9 +3048,7 @@
       }
 
       matchedGroups.forEach((g) => {
-        contactsList.appendChild(buildGroupCard(g, {
-          subtitle: `${(g.members || []).length} জন মেম্বার`
-        }));
+        contactsList.appendChild(buildGroupCard(g, { subtitle: `${(g.members || []).length} জন মেম্বার` }));
       });
 
       matchedUsers.forEach((u) => {
@@ -3176,7 +3177,6 @@
       return item;
     }
 
-    // ================= 6. CHAT SWITCHING & MESSAGING (DIRECT + GROUP) =================
     function selectContact(user) {
       unlockAllAudio();
       activeChatType = "direct";
@@ -3219,9 +3219,7 @@
       updateChatHeaderUI();
 
       if (group.unreadCounts?.[currentUser.uid] > 0) {
-        updateDoc(doc(db, "groups", group.id), {
-          [`unreadCounts.${currentUser.uid}`]: 0
-        }).catch(() => {});
+        updateDoc(doc(db, "groups", group.id), { [`unreadCounts.${currentUser.uid}`]: 0 }).catch(() => {});
       }
 
       listenForGroupMessages(group.id);
@@ -3487,9 +3485,7 @@
           typing: { [currentUser.uid]: now }
         }, { merge: true }).catch(() => {});
       } else if (activeChatType === "group" && selectedGroup) {
-        updateDoc(doc(db, "groups", selectedGroup.id), {
-          [`typing.${currentUser.uid}`]: now
-        }).catch(() => {});
+        updateDoc(doc(db, "groups", selectedGroup.id), { [`typing.${currentUser.uid}`]: now }).catch(() => {});
       }
     });
 
@@ -3551,9 +3547,7 @@
             [`unreadCounts.${currentUser.uid}`]: 0
           };
           (g.members || []).forEach((uid) => {
-            if (uid !== currentUser.uid) {
-              updates[`unreadCounts.${uid}`] = increment(1);
-            }
+            if (uid !== currentUser.uid) updates[`unreadCounts.${uid}`] = increment(1);
           });
 
           await updateDoc(doc(db, "groups", g.id), updates);
@@ -3563,7 +3557,6 @@
       }
     });
 
-    // ================= 7. 1-ON-1 + GROUP CALLING (MULTI-USER MESH WEBRTC) =================
     function listenGroupCallBanner(groupId) {
       if (unsubGroupCallDoc) unsubGroupCallDoc();
       groupCallBanner.style.display = "none";
@@ -3592,7 +3585,6 @@
       );
     });
 
-    // Call buttons in Header (Direct or Group)
     startAudioCallBtn.addEventListener("click", () => {
       if (activeChatType === "group" && selectedGroup) startOrJoinGroupCall(false);
       else if (activeChatType === "direct" && selectedPeer) initiateDirectCall(false);
@@ -3615,13 +3607,9 @@
         let callIsVideo = withVideo;
 
         if (gcSnap.exists() && gcSnap.data().active && gcSnap.data().sessionId) {
-          // চেক করো আসলেই সক্রিয় কেউ আছে কিনা
           const pSnap = await getDocs(collection(db, "groupCalls", g.id, "sessions", gcSnap.data().sessionId, "participants"));
           let aliveCount = 0;
-          pSnap.forEach((d) => {
-            if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) aliveCount++;
-          });
-
+          pSnap.forEach((d) => { if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) aliveCount++; });
           if (aliveCount > 0) {
             sessionId = gcSnap.data().sessionId;
             callIsVideo = gcSnap.data().callType === "video";
@@ -3643,7 +3631,8 @@
             g,
             withVideo ? `📹 ${g.name} — গ্রুপ ভিডিও কল` : `📞 ${g.name} — গ্রুপ অডিও কল`,
             `${currentUser.name} কল শুরু করেছেন — জয়েন করতে ট্যাপ করুন`,
-            "call"
+            "incoming_call",
+            { callId: g.id }
           );
         }
 
@@ -3682,8 +3671,7 @@
         toggleCamBtn.textContent = "📷 Cam Off";
         startCallTimer();
 
-        // নিজের টাইল যোগ করা
-        addOrUpdateGroupTile(currentUser.uid, `${currentUser.name} (আপনি)`, currentUser.photoURL, myProfileData.color, localStream, withVideo, true);
+        addOrUpdateGroupTile(currentUser.uid, `${currentUser.name} (আপনি)`, currentUser.photoURL, myProfileData.color, localStream, withVideo);
 
         const myParticipantRef = doc(db, "groupCalls", groupId, "sessions", sessionId, "participants", currentUser.uid);
         await setDoc(myParticipantRef, {
@@ -3698,14 +3686,10 @@
           updateDoc(myParticipantRef, { lastPingMs: Date.now() }).catch(() => {});
         }, 15000);
 
-        // রুট কল ডকুমেন্ট লিসেন করা
         unsubGroupCallRoot = onSnapshot(doc(db, "groupCalls", groupId), (snap) => {
-          if (!snap.exists() || !snap.data().active) {
-            endGroupCallLocally();
-          }
+          if (!snap.exists() || !snap.data().active) endGroupCallLocally();
         });
 
-        // অংশগ্রহণকারীদের লিস্ট লিসেন করা (কে আসল / কে গেল)
         const partsCol = collection(db, "groupCalls", groupId, "sessions", sessionId, "participants");
         unsubGroupParticipants = onSnapshot(partsCol, (snapshot) => {
           const activeIds = new Set();
@@ -3715,17 +3699,12 @@
             const p = d.data();
             if (p.uid !== currentUser.uid && (now - (p.lastPingMs || 0)) < 60000) {
               activeIds.add(p.uid);
-              if (!groupPeers[p.uid]) {
-                connectToGroupPeer(groupId, sessionId, p);
-              }
+              if (!groupPeers[p.uid]) connectToGroupPeer(groupId, sessionId, p);
             }
           });
 
-          // কেউ বের হয়ে গেলে তার কানেকশন ও টাইল মুছে ফেলা
           Object.keys(groupPeers).forEach((uid) => {
-            if (!activeIds.has(uid)) {
-              cleanupGroupPeer(uid);
-            }
+            if (!activeIds.has(uid)) cleanupGroupPeer(uid);
           });
         });
       } catch (err) {
@@ -3734,7 +3713,7 @@
       }
     }
 
-    function addOrUpdateGroupTile(uid, name, photoURL, color, stream, showVideo, isLocal = false) {
+    function addOrUpdateGroupTile(uid, name, photoURL, color, stream, showVideo) {
       let tile = document.getElementById("gtile-" + uid);
       if (!tile) {
         tile = document.createElement("div");
@@ -3757,7 +3736,7 @@
           const vid = document.createElement("video");
           vid.autoplay = true;
           vid.playsInline = true;
-          vid.muted = true; // সব ভিডিও muted থাকবে (রিমোট অডিও আলাদা <audio> থেকে আসবে)
+          vid.muted = true;
           vid.srcObject = stream;
           vid.play().catch(() => {});
           tile.appendChild(vid);
@@ -3771,10 +3750,7 @@
         groupVideoGrid.appendChild(tile);
       } else if (showVideo) {
         const vid = tile.querySelector("video");
-        if (vid) {
-          vid.srcObject = stream;
-          vid.play().catch(() => {});
-        }
+        if (vid) { vid.srcObject = stream; vid.play().catch(() => {}); }
       }
       return tile;
     }
@@ -3790,7 +3766,7 @@
       audioEl.srcObject = peerStream;
       groupAudioContainer.appendChild(audioEl);
 
-      addOrUpdateGroupTile(peerUid, peer.name || "User", peer.photoURL, peer.color, peerStream, activeGroupCallIsVideo, false);
+      addOrUpdateGroupTile(peerUid, peer.name || "User", peer.photoURL, peer.color, peerStream, activeGroupCallIsVideo);
 
       const entry = {
         pc: peerPc,
@@ -3830,10 +3806,7 @@
       };
 
       if (amIOfferer) {
-        peerPc.onicecandidate = (e) => {
-          if (e.candidate) addDoc(offerCandsCol, e.candidate.toJSON());
-        };
-
+        peerPc.onicecandidate = (e) => { if (e.candidate) addDoc(offerCandsCol, e.candidate.toJSON()); };
         const offer = await peerPc.createOffer();
         await peerPc.setLocalDescription(offer);
         await setDoc(sigRef, { offer: { type: offer.type, sdp: offer.sdp } }, { merge: true });
@@ -3856,9 +3829,7 @@
           });
         });
       } else {
-        peerPc.onicecandidate = (e) => {
-          if (e.candidate) addDoc(answerCandsCol, e.candidate.toJSON());
-        };
+        peerPc.onicecandidate = (e) => { if (e.candidate) addDoc(answerCandsCol, e.candidate.toJSON()); };
 
         entry.unsubSig = onSnapshot(sigRef, async (snap) => {
           const data = snap.data();
@@ -3905,12 +3876,8 @@
           await deleteDoc(doc(db, "groupCalls", gid, "sessions", sid, "participants", currentUser.uid));
           const remSnap = await getDocs(collection(db, "groupCalls", gid, "sessions", sid, "participants"));
           let alive = 0;
-          remSnap.forEach((d) => {
-            if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) alive++;
-          });
-          if (alive === 0) {
-            await updateDoc(doc(db, "groupCalls", gid), { active: false });
-          }
+          remSnap.forEach((d) => { if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) alive++; });
+          if (alive === 0) await updateDoc(doc(db, "groupCalls", gid), { active: false });
         } catch {}
       }
     }
@@ -3931,14 +3898,10 @@
       groupVideoGrid.innerHTML = "";
       groupVideoGrid.style.display = "none";
 
-      if (localStream) {
-        localStream.getTracks().forEach((t) => t.stop());
-        localStream = null;
-      }
+      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
       callOverlay.style.display = "none";
     }
 
-    // ================= 1-ON-1 DIRECT CALLING =================
     function listenForIncomingCalls() {
       if (unsubIncoming) unsubIncoming();
       const q = query(collection(db, "calls"), where("calleeId", "==", currentUser.uid));
@@ -3946,15 +3909,19 @@
         q,
         (snapshot) => {
           let ringingDoc = null;
-          snapshot.forEach((d) => {
-            if (d.data().status === "ringing") ringingDoc = d;
-          });
+          snapshot.forEach((d) => { if (d.data().status === "ringing") ringingDoc = d; });
 
           if (ringingDoc && !callActive) {
             pendingCallDoc = ringingDoc;
             const data = ringingDoc.data();
-            incomingCallerName.textContent = data.callerName;
 
+            if (queuedNativeCallAction?.callId === ringingDoc.id && queuedNativeCallAction.action === "accept" && handledNativeCallAction !== "accept:" + ringingDoc.id) {
+              handledNativeCallAction = "accept:" + ringingDoc.id;
+              queuedNativeCallAction = null;
+              setTimeout(() => acceptCallBtn.click(), 250);
+            }
+
+            incomingCallerName.textContent = data.callerName;
             if (data.callerPhoto) {
               incomingIcon.innerHTML = "";
               const img = document.createElement("img");
@@ -4089,7 +4056,8 @@
           selectedPeer,
           withVideo ? `📹 ${currentUser.name} ভিডিও কল দিচ্ছে...` : `📞 ${currentUser.name} অডিও কল দিচ্ছে...`,
           "কল রিসিভ করতে ট্যাপ করুন",
-          "call"
+          "incoming_call",
+          { callId: activeCallRef.id }
         );
 
         unsubActiveCallDoc = onSnapshot(activeCallRef, async (snap) => {
