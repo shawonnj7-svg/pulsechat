@@ -89,7 +89,6 @@
       50% { transform: translate(-50%, -4px); }
     }
 
-    /* ================= 1. AUTH SCREEN ================= */
     #auth-screen {
       width: 92%;
       max-width: 410px;
@@ -225,7 +224,6 @@
     }
     .btn-delete-acc:hover { background: rgba(239, 68, 68, 0.28); }
 
-    /* ================= 2. MAIN MESSENGER ================= */
     #app-screen {
       display: none;
       width: 96%;
@@ -595,7 +593,6 @@
     }
     .send-btn:hover { transform: scale(1.06); }
 
-    /* ================= 3. MODALS ================= */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -737,7 +734,6 @@
     .admin-user-meta h5 { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .admin-user-meta p { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* ================= 4. INCOMING CALL & CALL OVERLAY ================= */
     #incoming-modal {
       display: none;
       position: fixed;
@@ -1787,20 +1783,42 @@
     // ================= NATIVE ANDROID BRIDGE =================
     function saveNativeTokenToFirestore() {
       try {
-        const nativeToken = window.PulseNative?.getFcmToken?.();
+        const nativeToken = window.PulseNative?.getFcmToken?.() || "";
         if (nativeToken && currentUser?.uid) {
           updateDoc(doc(db, "users", currentUser.uid), { nativeFcmToken: nativeToken }).catch(() => {});
           enablePushBtn.classList.remove("push-pending");
           enablePushBtn.classList.add("push-ok");
         }
-      } catch {}
+        return nativeToken;
+      } catch {
+        return "";
+      }
+    }
+
+    async function testSelfNativePush(token) {
+      try {
+        const res = await fetch(PUSH_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tokens: [token],
+            title: "⚡ PulseChat টেস্ট সফল!",
+            body: "ব্যাকগ্রাউন্ড কল ও মেসেজ নোটিফিকেশন কাজ করছে!",
+            type: "message"
+          })
+        });
+        const txt = await res.text();
+        alert("✅ নেটিভ টোকেন পাওয়া গেছে ও সেভ হয়েছে!\nসার্ভার উত্তর:\n" + txt);
+      } catch (e) {
+        alert("⚠️ টোকেন আছে, কিন্তু পুশ সার্ভারে কানেক্ট হয়নি:\n" + e.message);
+      }
     }
 
     function handleNativeCallAction(action, callId) {
       if (!action || !callId || handledNativeCallAction === action + ":" + callId) return;
       queuedNativeCallAction = { action, callId };
 
-      if (!currentUser) return; // লগইন হলে enterApp() থেকে আবার চলবে
+      if (!currentUser) return;
 
       if (action === "reject") {
         updateDoc(doc(db, "calls", callId), { status: "ended" }).catch(() => {});
@@ -1838,8 +1856,23 @@
     // ================= PUSH NOTIFICATIONS =================
     async function registerPushNotifications(askUser = false) {
       if (window.PulseNative) {
-        saveNativeTokenToFirestore();
-        if (askUser) alert("✅ নেটিভ অ্যাপের ব্যাকগ্রাউন্ড কল ও মেসেজ নোটিফিকেশন চালু আছে!");
+        const nativeToken = saveNativeTokenToFirestore();
+        if (!nativeToken) {
+          try { window.PulseNative.refreshToken?.(); } catch {}
+          if (askUser) {
+            setTimeout(() => {
+              const retryToken = saveNativeTokenToFirestore();
+              const errMsg = window.PulseNative.getFcmError?.() || "অজানা কারণ";
+              if (retryToken) {
+                testSelfNativePush(retryToken);
+              } else {
+                alert("❌ Android FCM টোকেন পাওয়া যায়নি!\nকারণ: " + errMsg);
+              }
+            }, 1400);
+          }
+          return;
+        }
+        if (askUser) testSelfNativePush(nativeToken);
         return;
       }
 
@@ -1860,7 +1893,7 @@
           await updateDoc(doc(db, "users", currentUser.uid), { fcmToken: token }).catch(() => {});
           enablePushBtn.classList.remove("push-pending");
           enablePushBtn.classList.add("push-ok");
-          if (askUser) alert("✅ হোম স্ক্রিন কল ও মেসেজ নোটিফিকেশন চালু হয়েছে!");
+          if (askUser) testSelfNativePush(token);
         }
       } catch (err) {
         if (askUser) alert("নোটিফিকেশন চালু করা যায়নি: " + err.message);
