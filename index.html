@@ -417,7 +417,6 @@
 
     #remote-video { width: 100%; height: 100%; object-fit: cover; }
 
-    /* ড্র্যাগেবল ও রিসাইজেবল নিজের ভিডিও বক্স */
     #local-pip-wrap {
       display: none;
       position: absolute;
@@ -811,8 +810,8 @@
     </div>
 
     <div class="video-stage" id="single-video-stage">
+      <!-- রিমোট ভিডিও সবসময় muted থাকবে, যাতে অডিও ডাবল না হয় -->
       <video id="remote-video" autoplay playsinline muted></video>
-      <!-- হাত দিয়ে সরানো ও বড়-ছোট করার জন্য নিজের ভিডিও বক্স -->
       <div id="local-pip-wrap">
         <video id="local-video" class="mirrored" autoplay playsinline muted></video>
         <div id="local-pip-resize" title="টেনে বড়/ছোট করুন">⤡</div>
@@ -829,7 +828,7 @@
       <button class="ctrl-btn" id="toggle-mic-btn">🎤 Mute</button>
       <button class="ctrl-btn" id="toggle-cam-btn">📷 Cam Off</button>
       <button class="ctrl-btn" id="switch-cam-btn">🔄 Flip</button>
-      <button class="ctrl-btn" id="quality-btn">📺 1080p</button>
+      <button class="ctrl-btn" id="quality-btn">📺 HD (1080p)</button>
       <button class="ctrl-btn" id="speaker-btn">🔊 Speaker</button>
       <button class="ctrl-btn end" id="end-call-btn">❌ End</button>
     </div>
@@ -889,9 +888,9 @@
     const PUSH_API_URL = "https://pulsechat-push1.shawonnj7.workers.dev";
 
     const QUALITY_PRESETS = {
-      "720p": { w: 1280, h: 720, bitrate: 1500000, label: "720p" },
-      "1080p": { w: 1920, h: 1080, bitrate: 3200000, label: "1080p" },
-      "4k": { w: 3840, h: 2160, bitrate: 6000000, label: "4K" }
+      "720p": { shortSide: 720, longSide: 1280, bitrate: 2000000, label: "HD 720p" },
+      "1080p": { shortSide: 1080, longSide: 1920, bitrate: 4000000, label: "FHD 1080p" },
+      "4k": { shortSide: 2160, longSide: 3840, bitrate: 8000000, label: "4K UHD" }
     };
 
     const SOUND_FILES = {
@@ -1321,45 +1320,35 @@
 
     initSoundFiles();
 
-    // ================= DRAGGABLE + RESIZABLE + PINCH-ZOOM SELF VIDEO =================
+    // ================= DRAGGABLE & RESIZABLE SELF VIDEO =================
     function resetLocalPip() {
-      localPipWrap.style.left = "";
-      localPipWrap.style.top = "";
-      localPipWrap.style.right = "";
-      localPipWrap.style.bottom = "";
-      localPipWrap.style.width = "";
-      localPipWrap.style.height = "";
+      localPipWrap.style.left = ""; localPipWrap.style.top = "";
+      localPipWrap.style.right = ""; localPipWrap.style.bottom = "";
+      localPipWrap.style.width = ""; localPipWrap.style.height = "";
     }
 
     function clampPipIntoStage(left, top, width, height) {
       const sRect = singleVideoStage.getBoundingClientRect();
       const maxW = Math.max(100, sRect.width * 0.9);
       const maxH = Math.max(100, sRect.height * 0.9);
-      const w = Math.max(85, Math.min(width, maxW));
-      const h = Math.max(90, Math.min(height, maxH));
+      const w = Math.max(90, Math.min(width, maxW));
+      const h = Math.max(110, Math.min(height, maxH));
       const l = Math.max(0, Math.min(left, sRect.width - w));
       const t = Math.max(0, Math.min(top, sRect.height - h));
       return { left: l, top: t, width: w, height: h };
     }
 
     function applyPipBox(box) {
-      localPipWrap.style.right = "auto";
-      localPipWrap.style.bottom = "auto";
-      localPipWrap.style.left = `${box.left}px`;
-      localPipWrap.style.top = `${box.top}px`;
-      localPipWrap.style.width = `${box.width}px`;
-      localPipWrap.style.height = `${box.height}px`;
+      localPipWrap.style.right = "auto"; localPipWrap.style.bottom = "auto";
+      localPipWrap.style.left = `${box.left}px`; localPipWrap.style.top = `${box.top}px`;
+      localPipWrap.style.width = `${box.width}px`; localPipWrap.style.height = `${box.height}px`;
     }
 
-    let pipDragging = false;
-    let pipResizing = false;
-    let pipPinching = false;
-    let pipStartX = 0, pipStartY = 0;
-    let pipStartLeft = 0, pipStartTop = 0, pipStartW = 0, pipStartH = 0;
+    let pipDragging = false, pipResizing = false, pipPinching = false;
+    let pipStartX = 0, pipStartY = 0, pipStartLeft = 0, pipStartTop = 0, pipStartW = 0, pipStartH = 0;
     let pinchStartDist = 0, pinchStartW = 0, pinchStartH = 0, pinchCenterX = 0, pinchCenterY = 0;
     let lastPipTap = 0;
 
-    // ডাবল-ট্যাপে রিসেট
     localPipWrap.addEventListener("touchend", (e) => {
       if (e.target === localPipResize) return;
       if (e.touches.length === 0 && !pipDragging && !pipResizing && !pipPinching) {
@@ -1369,25 +1358,18 @@
       }
     });
 
-    // ১ আঙুল / মাউস দিয়ে সরানো (Drag)
     localPipWrap.addEventListener("pointerdown", (e) => {
       if (e.target === localPipResize || pipPinching) return;
-      const sRect = singleVideoStage.getBoundingClientRect();
-      const wRect = localPipWrap.getBoundingClientRect();
-      pipDragging = true;
-      pipStartX = e.clientX;
-      pipStartY = e.clientY;
-      pipStartLeft = wRect.left - sRect.left;
-      pipStartTop = wRect.top - sRect.top;
-      pipStartW = wRect.width;
-      pipStartH = wRect.height;
+      const sRect = singleVideoStage.getBoundingClientRect(), wRect = localPipWrap.getBoundingClientRect();
+      pipDragging = true; pipStartX = e.clientX; pipStartY = e.clientY;
+      pipStartLeft = wRect.left - sRect.left; pipStartTop = wRect.top - sRect.top;
+      pipStartW = wRect.width; pipStartH = wRect.height;
       localPipWrap.setPointerCapture(e.pointerId);
     });
 
     localPipWrap.addEventListener("pointermove", (e) => {
       if (!pipDragging || pipPinching) return;
-      const dx = e.clientX - pipStartX;
-      const dy = e.clientY - pipStartY;
+      const dx = e.clientX - pipStartX, dy = e.clientY - pipStartY;
       const box = clampPipIntoStage(pipStartLeft + dx, pipStartTop + dy, pipStartW, pipStartH);
       applyPipBox(box);
     });
@@ -1396,31 +1378,21 @@
     localPipWrap.addEventListener("pointerup", stopPipDrag);
     localPipWrap.addEventListener("pointercancel", stopPipDrag);
 
-    // কোণার ⤡ বাটন টেনে বড়-ছোট করা (Resize Handle)
     localPipResize.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      const sRect = singleVideoStage.getBoundingClientRect();
-      const wRect = localPipWrap.getBoundingClientRect();
-      pipResizing = true;
-      pipDragging = false;
-      pipStartX = e.clientX;
-      pipStartY = e.clientY;
-      pipStartLeft = wRect.left - sRect.left;
-      pipStartTop = wRect.top - sRect.top;
-      pipStartW = wRect.width;
-      pipStartH = wRect.height;
+      const sRect = singleVideoStage.getBoundingClientRect(), wRect = localPipWrap.getBoundingClientRect();
+      pipResizing = true; pipDragging = false; pipStartX = e.clientX; pipStartY = e.clientY;
+      pipStartLeft = wRect.left - sRect.left; pipStartTop = wRect.top - sRect.top;
+      pipStartW = wRect.width; pipStartH = wRect.height;
       localPipResize.setPointerCapture(e.pointerId);
     });
 
     localPipResize.addEventListener("pointermove", (e) => {
       if (!pipResizing) return;
       e.stopPropagation();
-      const dx = e.clientX - pipStartX;
-      const dy = e.clientY - pipStartY;
-      const delta = (dx + dy) / 2;
+      const dx = e.clientX - pipStartX, dy = e.clientY - pipStartY, delta = (dx + dy) / 2;
       const ratio = pipStartH / Math.max(1, pipStartW);
-      const newW = pipStartW + delta;
-      const newH = newW * ratio;
+      const newW = pipStartW + delta, newH = newW * ratio;
       const box = clampPipIntoStage(pipStartLeft, pipStartTop, newW, newH);
       applyPipBox(box);
     });
@@ -1429,18 +1401,13 @@
     localPipResize.addEventListener("pointerup", stopPipResize);
     localPipResize.addEventListener("pointercancel", stopPipResize);
 
-    // ২ আঙুল দিয়ে পিঞ্চ করে বড়-ছোট করা (Pinch Zoom)
     localPipWrap.addEventListener("touchstart", (e) => {
       if (e.touches.length === 2) {
-        pipPinching = true;
-        pipDragging = false;
-        pipResizing = false;
+        pipPinching = true; pipDragging = false; pipResizing = false;
         const t1 = e.touches[0], t2 = e.touches[1];
         pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-        const sRect = singleVideoStage.getBoundingClientRect();
-        const wRect = localPipWrap.getBoundingClientRect();
-        pinchStartW = wRect.width;
-        pinchStartH = wRect.height;
+        const sRect = singleVideoStage.getBoundingClientRect(), wRect = localPipWrap.getBoundingClientRect();
+        pinchStartW = wRect.width; pinchStartH = wRect.height;
         pinchCenterX = (wRect.left - sRect.left) + wRect.width / 2;
         pinchCenterY = (wRect.top - sRect.top) + wRect.height / 2;
       }
@@ -1454,51 +1421,88 @@
         if (pinchStartDist <= 0) return;
         const scale = dist / pinchStartDist;
         const ratio = pinchStartH / Math.max(1, pinchStartW);
-        const newW = pinchStartW * scale;
-        const newH = newW * ratio;
+        const newW = pinchStartW * scale, newH = newW * ratio;
         const box = clampPipIntoStage(pinchCenterX - newW / 2, pinchCenterY - newH / 2, newW, newH);
         applyPipBox(box);
       }
     }, { passive: false });
 
-    localPipWrap.addEventListener("touchend", (e) => {
-      if (e.touches.length < 2) pipPinching = false;
-    });
+    localPipWrap.addEventListener("touchend", (e) => { if (e.touches.length < 2) pipPinching = false; });
 
-    // ================= MEDIA CONSTRAINTS (1080p / 4K / 720p) =================
+    // ================= CLEAN & CLEAR AUDIO/VIDEO PIPELINE =================
+    // পোর্ট্রেট ও ল্যান্ডস্কেপ ঠিক রেখে ক্রিস্টাল ক্লিয়ার ক্যামেরা রেজোলিউশন
     async function getCleanMediaStream(withVideo, facing = "user", qualityKey = "1080p") {
       const audioConstraints = {
-        echoCancellation: true, noiseSuppression: true, autoGainControl: true,
-        channelCount: 1, sampleRate: 48000
+        echoCancellation: { ideal: true },
+        noiseSuppression: { ideal: true },
+        autoGainControl: { ideal: true }
       };
+
       if (!withVideo) {
-        try { return await navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints }); }
-        catch { return await navigator.mediaDevices.getUserMedia({ video: false, audio: true }); }
+        return await navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints });
       }
+
       const preset = QUALITY_PRESETS[qualityKey] || QUALITY_PRESETS["1080p"];
+      const isPortrait = window.innerHeight >= window.innerWidth;
+      const targetW = isPortrait ? preset.shortSide : preset.longSide;
+      const targetH = isPortrait ? preset.longSide : preset.shortSide;
+
       try {
         return await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: facing,
-            width: { ideal: preset.w, min: 640 },
-            height: { ideal: preset.h, min: 480 },
+            width: { ideal: targetW },
+            height: { ideal: targetH },
             frameRate: { ideal: 30, max: 30 }
           },
           audio: audioConstraints
         });
       } catch {
+        // ফলব্যাক সাধারণ HD
         try {
           return await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+            video: {
+              facingMode: facing,
+              width: { ideal: isPortrait ? 720 : 1280 },
+              height: { ideal: isPortrait ? 1280 : 720 },
+              frameRate: { ideal: 30 }
+            },
             audio: audioConstraints
           });
         } catch {
-          return await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: true });
+          return await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: audioConstraints });
         }
       }
     }
 
-    async function boostPeerSenders(peerConn, maxVideoBitrate = 3200000) {
+    // হাই-বিটরেট ও Opus নয়েজ-ফ্রি সাউন্ড নিশ্চিত করার জন্য SDP মডিফিকেশন
+    function optimizeCallSdp(sdp, bitrateBps = 3500000) {
+      let lines = sdp.split("\r\n");
+      const kbs = Math.floor(bitrateBps / 1000);
+
+      // Opus অডিও ট্র্যাককে পরিষ্কার mono + speech mode-এ সেট করা
+      lines = lines.map((line) => {
+        if (line.includes("a=fmtp:") && line.includes("opus/48000")) {
+          // ইকো ও নয়েজ দূর করতে stereo=0 এবং inbandfec=1 সেট করা
+          let cleanLine = line;
+          if (!cleanLine.includes("stereo=0")) cleanLine += ";stereo=0;sprop-stereo=0";
+          if (!cleanLine.includes("useinbandfec=1")) cleanLine += ";useinbandfec=1";
+          if (!cleanLine.includes("usedtx=1")) cleanLine += ";usedtx=1";
+          return cleanLine;
+        }
+        return line;
+      });
+
+      // ভিডিও ব্যান্ডউইথ ক্যাপ বাড়ানো (যাতে ঘোলা না হয়)
+      const mVideoIndex = lines.findIndex((l) => l.startsWith("m=video"));
+      if (mVideoIndex !== -1) {
+        lines.splice(mVideoIndex + 1, 0, `b=AS:${kbs}`, `b=TIAS:${bitrateBps}`);
+      }
+
+      return lines.join("\r\n");
+    }
+
+    async function boostPeerSenders(peerConn, maxVideoBitrate = 3500000) {
       try {
         for (const sender of peerConn.getSenders()) {
           if (sender.track?.kind === "video" && maxVideoBitrate > 0) {
@@ -1508,11 +1512,6 @@
             params.encodings[0].maxFramerate = 30;
             params.degradationPreference = "maintain-resolution";
             await sender.setParameters(params).catch(() => {});
-          } else if (sender.track?.kind === "audio") {
-            const params = sender.getParameters();
-            if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
-            params.encodings[0].maxBitrate = 48000;
-            await sender.setParameters(params).catch(() => {});
           }
         }
       } catch {}
@@ -1520,9 +1519,10 @@
 
     function updateQualityButtonLabel() {
       const vt = localStream?.getVideoTracks?.()[0];
-      const realH = vt?.getSettings?.()?.height;
+      const s = vt?.getSettings?.();
+      const realRes = s?.width && s?.height ? `${Math.min(s.width, s.height)}p` : "";
       const preset = QUALITY_PRESETS[currentVideoQuality] || QUALITY_PRESETS["1080p"];
-      qualityBtn.textContent = realH ? `📺 ${preset.label} (${realH}p)` : `📺 ${preset.label}`;
+      qualityBtn.textContent = realRes ? `📺 ${preset.label} (${realRes})` : `📺 ${preset.label}`;
     }
 
     // ================= NATIVE ANDROID BRIDGE =================
@@ -2539,7 +2539,7 @@
         activeGroupCallId = groupId; activeGroupSessionId = sessionId; activeGroupCallIsVideo = withVideo;
         groupPeers = {}; groupAudioContainer.innerHTML = ""; groupVideoGrid.innerHTML = "";
         suspendSynthAudioForCall();
-        try { window.PulseNative?.setCallMode?.(true, isSpeakerOn); } catch {}
+
         localStream = await getCleanMediaStream(withVideo, currentFacingMode, currentVideoQuality);
         const gName = groupsMap[groupId]?.name || selectedGroup?.name || "Group Call";
         callPeerName.textContent = `👥 ${gName}`; callOverlay.style.display = "flex";
@@ -2552,6 +2552,7 @@
         speakerBtn.textContent = isSpeakerOn ? "🔊 Speaker" : "📱 Ear";
         toggleMicBtn.textContent = "🎤 Mute"; toggleCamBtn.textContent = "📷 Cam Off";
         startCallTimer();
+
         addOrUpdateGroupTile(currentUser.uid, `${currentUser.name} (আপনি)`, currentUser.photoURL, myProfileData.color, localStream, withVideo, true);
         const myParticipantRef = doc(db, "groupCalls", groupId, "sessions", sessionId, "participants", currentUser.uid);
         await setDoc(myParticipantRef, { uid: currentUser.uid, name: currentUser.name, photoURL: currentUser.photoURL || null, color: myProfileData.color || "#6366f1", lastPingMs: Date.now() });
@@ -2601,9 +2602,11 @@
       addOrUpdateGroupTile(peerUid, peer.name || "User", peer.photoURL, peer.color, peerVideoStream, activeGroupCallIsVideo, false);
       const entry = { pc: peerPc, audioStream: peerAudioStream, videoStream: peerVideoStream, audioEl, pendingCands: [], unsubSig: null, unsubCands: null };
       groupPeers[peerUid] = entry;
+
       localStream.getTracks().forEach((t) => peerPc.addTrack(t, localStream));
-      const bRate = QUALITY_PRESETS[currentVideoQuality]?.bitrate || 1500000;
-      boostPeerSenders(peerPc, activeGroupCallIsVideo ? Math.min(bRate, 2000000) : 0);
+      const bRate = QUALITY_PRESETS[currentVideoQuality]?.bitrate || 2000000;
+      boostPeerSenders(peerPc, activeGroupCallIsVideo ? Math.min(bRate, 2500000) : 0);
+
       peerPc.ontrack = (event) => {
         const tracks = event.streams?.[0] ? event.streams[0].getTracks() : (event.track ? [event.track] : []);
         tracks.forEach((t) => {
@@ -2612,19 +2615,27 @@
         });
         audioEl.play().catch(() => {});
       };
+
       const pairId = [currentUser.uid, peerUid].sort().join("_");
       const sigRef = doc(db, "groupCalls", groupId, "sessions", sessionId, "signals", pairId);
       const offerCandsCol = collection(sigRef, "offerCandidates"), answerCandsCol = collection(sigRef, "answerCandidates");
       const amIOfferer = currentUser.uid < peerUid;
       const flushPeerCands = () => { entry.pendingCands.forEach(async (c) => { try { await peerPc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }); entry.pendingCands = []; };
+
       if (amIOfferer) {
         peerPc.onicecandidate = (e) => { if (e.candidate) addDoc(offerCandsCol, e.candidate.toJSON()); };
-        const offer = await peerPc.createOffer(); await peerPc.setLocalDescription(offer);
-        await setDoc(sigRef, { offer: { type: offer.type, sdp: offer.sdp } }, { merge: true });
+        const rawOffer = await peerPc.createOffer();
+        const optimizedOffer = new RTCSessionDescription({ type: rawOffer.type, sdp: optimizeCallSdp(rawOffer.sdp, bRate) });
+        await peerPc.setLocalDescription(optimizedOffer);
+        await setDoc(sigRef, { offer: { type: optimizedOffer.type, sdp: optimizedOffer.sdp } }, { merge: true });
+
         entry.unsubSig = onSnapshot(sigRef, async (snap) => {
           const data = snap.data();
-          if (data?.answer && !peerPc.currentRemoteDescription) { await peerPc.setRemoteDescription(new RTCSessionDescription(data.answer)); flushPeerCands(); }
+          if (data?.answer && !peerPc.currentRemoteDescription) {
+            await peerPc.setRemoteDescription(new RTCSessionDescription(data.answer)); flushPeerCands();
+          }
         });
+
         entry.unsubCands = onSnapshot(answerCandsCol, (snap) => {
           snap.docChanges().forEach(async (change) => {
             if (change.type === "added") {
@@ -2639,10 +2650,13 @@
           const data = snap.data();
           if (data?.offer && !peerPc.currentRemoteDescription) {
             await peerPc.setRemoteDescription(new RTCSessionDescription(data.offer)); flushPeerCands();
-            const answer = await peerPc.createAnswer(); await peerPc.setLocalDescription(answer);
-            await setDoc(sigRef, { answer: { type: answer.type, sdp: answer.sdp } }, { merge: true });
+            const rawAnswer = await peerPc.createAnswer();
+            const optimizedAnswer = new RTCSessionDescription({ type: rawAnswer.type, sdp: optimizeCallSdp(rawAnswer.sdp, bRate) });
+            await peerPc.setLocalDescription(optimizedAnswer);
+            await setDoc(sigRef, { answer: { type: optimizedAnswer.type, sdp: optimizedAnswer.sdp } }, { merge: true });
           }
         });
+
         entry.unsubCands = onSnapshot(offerCandsCol, (snap) => {
           snap.docChanges().forEach(async (change) => {
             if (change.type === "added") {
@@ -2675,7 +2689,6 @@
 
     function endGroupCallLocally() {
       callActive = false; activeGroupCallId = null; activeGroupSessionId = null;
-      try { window.PulseNative?.setCallMode?.(false, false); } catch {}
       if (groupHeartbeatTimer) { clearInterval(groupHeartbeatTimer); groupHeartbeatTimer = null; }
       if (unsubGroupParticipants) { unsubGroupParticipants(); unsubGroupParticipants = null; }
       if (unsubGroupCallRoot) { unsubGroupCallRoot(); unsubGroupCallRoot = null; }
@@ -2711,11 +2724,16 @@
       callMode = "direct"; currentFacingMode = "user"; currentVideoQuality = "1080p"; isSpeakerOn = withVideo;
       resetLocalPip();
       suspendSynthAudioForCall();
-      try { window.PulseNative?.setCallMode?.(true, isSpeakerOn); } catch {}
+
       localStream = await getCleanMediaStream(withVideo, currentFacingMode, currentVideoQuality);
-      remoteVideoStream = new MediaStream(); remoteAudioStream = new MediaStream();
+      remoteVideoStream = new MediaStream();
+      remoteAudioStream = new MediaStream();
+
       localVideo.srcObject = localStream; localVideo.classList.add("mirrored");
-      remoteVideo.srcObject = remoteVideoStream; remoteAudioEl.srcObject = remoteAudioStream;
+      remoteVideo.srcObject = remoteVideoStream;
+      remoteVideo.muted = true; // রিমোট ভিডিও ১০০% মিউট (অডিও শুধুমাত্র remoteAudioEl দিয়ে বাজবে, তাই গেরগের হবে না)
+
+      remoteAudioEl.srcObject = remoteAudioStream;
       remoteAudioEl.muted = false; remoteAudioEl.volume = 1.0;
 
       callPeerName.textContent = peerName; callStatusLabel.textContent = "নেটওয়ার্ক সংযুক্ত হচ্ছে...";
@@ -2737,10 +2755,14 @@
       pc.ontrack = (event) => {
         const tracks = event.streams?.[0] ? event.streams[0].getTracks() : (event.track ? [event.track] : []);
         tracks.forEach((t) => {
-          if (t.kind === "audio" && !remoteAudioStream.getTracks().some((rt) => rt.id === t.id)) remoteAudioStream.addTrack(t);
-          else if (t.kind === "video" && !remoteVideoStream.getTracks().some((rt) => rt.id === t.id)) remoteVideoStream.addTrack(t);
+          if (t.kind === "audio" && !remoteAudioStream.getTracks().some((rt) => rt.id === t.id)) {
+            remoteAudioStream.addTrack(t);
+          } else if (t.kind === "video" && !remoteVideoStream.getTracks().some((rt) => rt.id === t.id)) {
+            remoteVideoStream.addTrack(t);
+          }
         });
-        remoteAudioEl.play().catch(() => {}); remoteVideo.play().catch(() => {});
+        remoteAudioEl.play().catch(() => {});
+        remoteVideo.play().catch(() => {});
       };
 
       pc.oniceconnectionstatechange = () => {
@@ -2750,7 +2772,7 @@
           boostPeerSenders(pc, withVideo ? QUALITY_PRESETS[currentVideoQuality].bitrate : 0);
           remoteAudioEl.play().catch(() => {}); startCallTimer();
         } else if (st === "checking") { if (!timerInterval) callStatusLabel.textContent = "সংযোগ স্থাপন হচ্ছে..."; }
-        else if (st === "failed") callStatusLabel.textContent = "❌ নেটওয়ার্ক সংযোগ ব্যর্থ!";
+        else if (st === "failed") callStatusLabel.textContent = "❌ সংযোগ ব্যর্থ!";
         else if (st === "disconnected") callStatusLabel.textContent = "নেটওয়ার্ক দুর্বল...";
       };
     }
@@ -2775,13 +2797,25 @@
         activeCallRef = doc(collection(db, "calls"));
         const offerCandidatesCol = collection(activeCallRef, "offerCandidates"), answerCandidatesCol = collection(activeCallRef, "answerCandidates");
         pc.onicecandidate = (e) => { if (e.candidate) addDoc(offerCandidatesCol, e.candidate.toJSON()); };
-        const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-        await setDoc(activeCallRef, { callerId: currentUser.uid, callerName: currentUser.name, callerPhoto: currentUser.photoURL || null, calleeId: selectedPeer.uid, calleeName: selectedPeer.name || "User", callType: withVideo ? "video" : "audio", status: "ringing", offer: { type: offer.type, sdp: offer.sdp }, answer: null, createdAt: serverTimestamp() });
+
+        const rawOffer = await pc.createOffer();
+        const bRate = withVideo ? QUALITY_PRESETS[currentVideoQuality].bitrate : 0;
+        const optimizedOffer = new RTCSessionDescription({ type: rawOffer.type, sdp: optimizeCallSdp(rawOffer.sdp, bRate) });
+        await pc.setLocalDescription(optimizedOffer);
+
+        await setDoc(activeCallRef, {
+          callerId: currentUser.uid, callerName: currentUser.name, callerPhoto: currentUser.photoURL || null,
+          calleeId: selectedPeer.uid, calleeName: selectedPeer.name || "User", callType: withVideo ? "video" : "audio",
+          status: "ringing", offer: { type: optimizedOffer.type, sdp: optimizedOffer.sdp }, answer: null, createdAt: serverTimestamp()
+        });
+
         sendPushToPeer(selectedPeer, withVideo ? `📹 ${currentUser.name} ভিডিও কল দিচ্ছে...` : `📞 ${currentUser.name} অডিও কল দিচ্ছে...`, "কল রিসিভ করতে ট্যাপ করুন", "incoming_call", { callId: activeCallRef.id });
+
         unsubActiveCallDoc = onSnapshot(activeCallRef, async (snap) => {
           const data = snap.data(); if (!data || data.status === "ended") { endDirectCallLocally(); return; }
           if (data.answer && pc && !pc.currentRemoteDescription) { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); flushCandidates(); }
         });
+
         unsubCallCandidates = onSnapshot(answerCandidatesCol, (snap) => {
           snap.docChanges().forEach(async (change) => {
             if (change.type === "added") {
@@ -2798,13 +2832,20 @@
       try {
         const callData = pendingCallDoc.data(); activeCallRef = pendingCallDoc.ref;
         incomingModal.style.display = "none"; callActive = true;
-        await setupDirectCallMedia(callData.callType === "video", callData.callerName);
+        const withVideo = callData.callType === "video";
+        await setupDirectCallMedia(withVideo, callData.callerName);
         remoteAudioEl.play().catch(() => {});
+
         const offerCandidatesCol = collection(activeCallRef, "offerCandidates"), answerCandidatesCol = collection(activeCallRef, "answerCandidates");
         pc.onicecandidate = (e) => { if (e.candidate) addDoc(answerCandidatesCol, e.candidate.toJSON()); };
+
         await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
-        const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
-        await updateDoc(activeCallRef, { answer: { type: answer.type, sdp: answer.sdp }, status: "connected" });
+        const rawAnswer = await pc.createAnswer();
+        const bRate = withVideo ? QUALITY_PRESETS[currentVideoQuality].bitrate : 0;
+        const optimizedAnswer = new RTCSessionDescription({ type: rawAnswer.type, sdp: optimizeCallSdp(rawAnswer.sdp, bRate) });
+        await pc.setLocalDescription(optimizedAnswer);
+
+        await updateDoc(activeCallRef, { answer: { type: optimizedAnswer.type, sdp: optimizedAnswer.sdp }, status: "connected" });
         unsubActiveCallDoc = onSnapshot(activeCallRef, (snap) => { if (!snap.exists() || snap.data().status === "ended") endDirectCallLocally(); });
         unsubCallCandidates = onSnapshot(offerCandidatesCol, (snap) => {
           snap.docChanges().forEach(async (change) => { if (change.type === "added") await pc.addIceCandidate(new RTCIceCandidate(change.doc.data())); });
@@ -2828,7 +2869,6 @@
 
     function endDirectCallLocally() {
       stopIncomingRing(); callActive = false; activeCallRef = null; pendingCallDoc = null; pendingCandidates = [];
-      try { window.PulseNative?.setCallMode?.(false, false); } catch {}
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
       if (unsubActiveCallDoc) { unsubActiveCallDoc(); unsubActiveCallDoc = null; }
       if (unsubCallCandidates) { unsubCallCandidates(); unsubCallCandidates = null; }
@@ -2854,25 +2894,31 @@
       if (track) { track.enabled = !track.enabled; toggleCamBtn.textContent = track.enabled ? "📷 Cam Off" : "📹 Cam On"; }
     });
 
+    // ফ্রন্ট / ব্যাক ক্যামেরা সুইচিং
     switchCamBtn.addEventListener("click", async () => {
       if (!localStream) return;
       const nextFacing = currentFacingMode === "user" ? "environment" : "user";
-      const preset = QUALITY_PRESETS[currentVideoQuality] || QUALITY_PRESETS["1080p"];
       try {
-        const newVidStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { exact: nextFacing }, width: { ideal: preset.w, min: 640 }, height: { ideal: preset.h, min: 480 }, frameRate: { ideal: 30, max: 30 } },
-          audio: false
-        }).catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing }, audio: false }));
-        const newTrack = newVidStream.getVideoTracks()[0]; if (!newTrack) return;
-        const oldTrack = localStream.getVideoTracks()[0]; if (oldTrack) { localStream.removeTrack(oldTrack); oldTrack.stop(); }
-        localStream.addTrack(newTrack); currentFacingMode = nextFacing;
+        const freshStream = await getCleanMediaStream(true, nextFacing, currentVideoQuality);
+        const newTrack = freshStream.getVideoTracks()[0];
+        if (!newTrack) return;
+
+        const oldTrack = localStream.getVideoTracks()[0];
+        if (oldTrack) { localStream.removeTrack(oldTrack); oldTrack.stop(); }
+        localStream.addTrack(newTrack);
+        currentFacingMode = nextFacing;
+
+        localVideo.srcObject = localStream;
+        localVideo.classList.toggle("mirrored", currentFacingMode === "user");
+
         if (callMode === "direct" && pc) {
-          const sender = pc.getSenders().find((s) => s.track?.kind === "video"); if (sender) await sender.replaceTrack(newTrack);
-          boostPeerSenders(pc, preset.bitrate); localVideo.srcObject = localStream; localVideo.classList.toggle("mirrored", currentFacingMode === "user");
+          const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+          if (sender) await sender.replaceTrack(newTrack);
+          boostPeerSenders(pc, QUALITY_PRESETS[currentVideoQuality].bitrate);
         } else if (callMode === "group") {
           for (const uid of Object.keys(groupPeers)) {
-            const sender = groupPeers[uid].pc.getSenders().find((s) => s.track?.kind === "video"); if (sender) await sender.replaceTrack(newTrack);
-            boostPeerSenders(groupPeers[uid].pc, Math.min(preset.bitrate, 2000000));
+            const sender = groupPeers[uid].pc.getSenders().find((s) => s.track?.kind === "video");
+            if (sender) await sender.replaceTrack(newTrack);
           }
           addOrUpdateGroupTile(currentUser.uid, `${currentUser.name} (আপনি)`, currentUser.photoURL, myProfileData.color, localStream, true, true);
         }
@@ -2880,36 +2926,39 @@
       } catch (err) { alert("ক্যামেরা পরিবর্তন করা যায়নি: " + err.message); }
     });
 
+    // কোয়ালিটি সুইচিং (1080p -> 4K -> 720p)
     qualityBtn.addEventListener("click", async () => {
       if (!localStream) return;
       const order = ["1080p", "4k", "720p"];
       currentVideoQuality = order[(order.indexOf(currentVideoQuality) + 1) % order.length];
       const preset = QUALITY_PRESETS[currentVideoQuality];
-      const videoTrack = localStream.getVideoTracks()[0];
-      if (videoTrack) {
-        try { await videoTrack.applyConstraints({ width: { ideal: preset.w }, height: { ideal: preset.h }, frameRate: { ideal: 30 } }); }
-        catch {
-          try {
-            const fresh = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentFacingMode, width: { ideal: preset.w }, height: { ideal: preset.h }, frameRate: { ideal: 30 } }, audio: false });
-            const newTrack = fresh.getVideoTracks()[0];
-            if (newTrack) {
-              localStream.removeTrack(videoTrack); videoTrack.stop(); localStream.addTrack(newTrack);
-              if (callMode === "direct" && pc) {
-                const sender = pc.getSenders().find((s) => s.track?.kind === "video"); if (sender) await sender.replaceTrack(newTrack);
-                localVideo.srcObject = localStream;
-              } else if (callMode === "group") {
-                for (const uid of Object.keys(groupPeers)) {
-                  const sender = groupPeers[uid].pc.getSenders().find((s) => s.track?.kind === "video"); if (sender) await sender.replaceTrack(newTrack);
-                }
-                addOrUpdateGroupTile(currentUser.uid, `${currentUser.name} (আপনি)`, currentUser.photoURL, myProfileData.color, localStream, true, true);
-              }
+
+      try {
+        const fresh = await getCleanMediaStream(true, currentFacingMode, currentVideoQuality);
+        const newTrack = fresh.getVideoTracks()[0];
+        const oldTrack = localStream.getVideoTracks()[0];
+
+        if (newTrack && oldTrack) {
+          localStream.removeTrack(oldTrack);
+          oldTrack.stop();
+          localStream.addTrack(newTrack);
+
+          if (callMode === "direct" && pc) {
+            const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+            if (sender) await sender.replaceTrack(newTrack);
+            boostPeerSenders(pc, preset.bitrate);
+          } else if (callMode === "group") {
+            for (const uid of Object.keys(groupPeers)) {
+              const sender = groupPeers[uid].pc.getSenders().find((s) => s.track?.kind === "video");
+              if (sender) await sender.replaceTrack(newTrack);
             }
-          } catch {}
+          }
+          localVideo.srcObject = localStream;
+          updateQualityButtonLabel();
         }
+      } catch (err) {
+        alert("এই কোয়ালিটি ক্যামেরা সাপোর্ট করেনি।");
       }
-      if (callMode === "direct" && pc) await boostPeerSenders(pc, preset.bitrate);
-      else if (callMode === "group") { for (const uid of Object.keys(groupPeers)) await boostPeerSenders(groupPeers[uid].pc, Math.min(preset.bitrate, 2000000)); }
-      updateQualityButtonLabel();
     });
 
     speakerBtn.addEventListener("click", () => {
