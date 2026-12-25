@@ -418,51 +418,21 @@
     #remote-video { width: 100%; height: 100%; object-fit: cover; }
 
     #local-pip-wrap {
-      display: none;
-      position: absolute;
-      bottom: 14px;
-      right: 14px;
-      width: 210px;
-      height: 158px;
-      border-radius: 16px;
-      border: 2.5px solid var(--accent-secondary);
-      background: #1e293b;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
-      overflow: hidden;
-      z-index: 25;
-      touch-action: none;
-      user-select: none;
-      cursor: grab;
+      display: none; position: absolute; bottom: 14px; right: 14px; width: 210px; height: 158px;
+      border-radius: 16px; border: 2.5px solid var(--accent-secondary); background: #1e293b;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8); overflow: hidden; z-index: 25;
+      touch-action: none; user-select: none; cursor: grab;
     }
     #local-pip-wrap:active { cursor: grabbing; }
 
-    #local-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      pointer-events: none;
-    }
+    #local-video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
     #local-video.mirrored { transform: scaleX(-1); }
 
     #local-pip-resize {
-      position: absolute;
-      right: 4px;
-      bottom: 4px;
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
-      background: rgba(9, 11, 20, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      color: #67e8f9;
-      font-size: 16px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: nwse-resize;
-      touch-action: none;
-      z-index: 30;
+      position: absolute; right: 4px; bottom: 4px; width: 30px; height: 30px; border-radius: 10px;
+      background: rgba(9, 11, 20, 0.78); border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #67e8f9; font-size: 16px; font-weight: 700; display: flex; align-items: center;
+      justify-content: center; cursor: nwse-resize; touch-action: none; z-index: 30;
     }
 
     #audio-only-stage { display: none; position: absolute; text-align: center; }
@@ -810,7 +780,6 @@
     </div>
 
     <div class="video-stage" id="single-video-stage">
-      <!-- রিমোট ভিডিও সবসময় muted থাকবে, যাতে অডিও ডাবল না হয় -->
       <video id="remote-video" autoplay playsinline muted></video>
       <div id="local-pip-wrap">
         <video id="local-video" class="mirrored" autoplay playsinline muted></video>
@@ -1132,7 +1101,6 @@
       return dateObj.toLocaleDateString("bn-BD", { day: "numeric", month: "short", year: "numeric" });
     }
 
-    // DOM Elements
     const initialLoader = document.getElementById("initial-loader");
     const dbBanner = document.getElementById("db-warning-banner");
     const authScreen = document.getElementById("auth-screen");
@@ -1430,12 +1398,11 @@
     localPipWrap.addEventListener("touchend", (e) => { if (e.touches.length < 2) pipPinching = false; });
 
     // ================= CLEAN & CLEAR AUDIO/VIDEO PIPELINE =================
-    // পোর্ট্রেট ও ল্যান্ডস্কেপ ঠিক রেখে ক্রিস্টাল ক্লিয়ার ক্যামেরা রেজোলিউশন
     async function getCleanMediaStream(withVideo, facing = "user", qualityKey = "1080p") {
       const audioConstraints = {
-        echoCancellation: { ideal: true },
-        noiseSuppression: { ideal: true },
-        autoGainControl: { ideal: true }
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
       };
 
       if (!withVideo) {
@@ -1458,7 +1425,6 @@
           audio: audioConstraints
         });
       } catch {
-        // ফলব্যাক সাধারণ HD
         try {
           return await navigator.mediaDevices.getUserMedia({
             video: {
@@ -1475,15 +1441,12 @@
       }
     }
 
-    // হাই-বিটরেট ও Opus নয়েজ-ফ্রি সাউন্ড নিশ্চিত করার জন্য SDP মডিফিকেশন
     function optimizeCallSdp(sdp, bitrateBps = 3500000) {
       let lines = sdp.split("\r\n");
       const kbs = Math.floor(bitrateBps / 1000);
 
-      // Opus অডিও ট্র্যাককে পরিষ্কার mono + speech mode-এ সেট করা
       lines = lines.map((line) => {
         if (line.includes("a=fmtp:") && line.includes("opus/48000")) {
-          // ইকো ও নয়েজ দূর করতে stereo=0 এবং inbandfec=1 সেট করা
           let cleanLine = line;
           if (!cleanLine.includes("stereo=0")) cleanLine += ";stereo=0;sprop-stereo=0";
           if (!cleanLine.includes("useinbandfec=1")) cleanLine += ";useinbandfec=1";
@@ -1493,9 +1456,8 @@
         return line;
       });
 
-      // ভিডিও ব্যান্ডউইথ ক্যাপ বাড়ানো (যাতে ঘোলা না হয়)
       const mVideoIndex = lines.findIndex((l) => l.startsWith("m=video"));
-      if (mVideoIndex !== -1) {
+      if (mVideoIndex !== -1 && bitrateBps > 0) {
         lines.splice(mVideoIndex + 1, 0, `b=AS:${kbs}`, `b=TIAS:${bitrateBps}`);
       }
 
@@ -1559,9 +1521,16 @@
       if (!action || !callId || handledNativeCallAction === action + ":" + callId) return;
       queuedNativeCallAction = { action, callId };
       if (!currentUser) return;
+
       if (action === "reject") {
         updateDoc(doc(db, "calls", callId), { status: "ended" }).catch(() => {});
-        handledNativeCallAction = action + ":" + callId; queuedNativeCallAction = null; return;
+        handledNativeCallAction = action + ":" + callId; queuedNativeCallAction = null;
+        stopIncomingRing();
+        if (pendingCallDoc?.id === callId) {
+          pendingCallDoc = null;
+          incomingModal.style.display = "none";
+        }
+        return;
       }
       if (action === "accept" && pendingCallDoc?.id === callId) {
         handledNativeCallAction = action + ":" + callId; queuedNativeCallAction = null;
@@ -2147,223 +2116,513 @@
       await deleteDoc(doc(db, "users", targetUid));
     }
 
-    openAdminBtn.addEventListener("click", () => { adminMsg.style.display = "none"; renderAdminUsersList(); adminModal.style.display = "flex"; });
+    openAdminBtn.addEventListener("click", () => {
+      adminMsg.style.display = "none";
+      renderAdminUsersList();
+      adminModal.style.display = "flex";
+    });
+
     closeAdminBtn.addEventListener("click", () => { adminModal.style.display = "none"; });
 
     function renderAdminUsersList() {
       adminUsersList.innerHTML = "";
-      if (allUsers.length === 0) { adminUsersList.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:20px;">অন্য কোনো ইউজার নেই</p>'; return; }
+      if (allUsers.length === 0) {
+        adminUsersList.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:20px;">অন্য কোনো ইউজার নেই</p>';
+        return;
+      }
+
       allUsers.forEach((u) => {
-        const row = document.createElement("div"); row.className = "admin-user-row";
-        const meta = document.createElement("div"); meta.className = "admin-user-meta";
-        const h5 = document.createElement("h5"); h5.textContent = `${u.name || "No Name"} (${u.shortId || makeShortId(u.uid)})`;
-        const p = document.createElement("p"); p.textContent = `${u.email} ${u.phone ? "• " + u.phone : ""}`;
-        meta.appendChild(h5); meta.appendChild(p);
-        const delBtn = document.createElement("button"); delBtn.className = "btn-sm danger"; delBtn.textContent = "🗑️ ডিলিট";
+        const row = document.createElement("div");
+        row.className = "admin-user-row";
+        const meta = document.createElement("div");
+        meta.className = "admin-user-meta";
+        const h5 = document.createElement("h5");
+        h5.textContent = `${u.name || "No Name"} (${u.shortId || makeShortId(u.uid)})`;
+        const p = document.createElement("p");
+        p.textContent = `${u.email} ${u.phone ? "• " + u.phone : ""}`;
+        meta.appendChild(h5);
+        meta.appendChild(p);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-sm danger";
+        delBtn.textContent = "🗑️ ডিলিট";
         delBtn.addEventListener("click", async () => {
           if (!confirm(`"${u.name}" (${u.email}) কে স্থায়ীভাবে ডিলিট করবেন?`)) return;
-          delBtn.disabled = true; delBtn.textContent = "...";
+          delBtn.disabled = true;
+          delBtn.textContent = "...";
           try {
             await permanentlyRemoveUserFromFirestore(u.uid, u.phone);
-            adminMsg.textContent = `✅ ${u.name || u.email} স্থায়ীভাবে ডিলিট হয়েছে!`; adminMsg.className = "alert-box alert-success"; adminMsg.style.display = "block";
+            adminMsg.textContent = `✅ ${u.name || u.email} স্থায়ীভাবে ডিলিট হয়েছে!`;
+            adminMsg.className = "alert-box alert-success";
+            adminMsg.style.display = "block";
           } catch (err) {
-            adminMsg.textContent = "❌ " + formatError(err); adminMsg.className = "alert-box alert-error"; adminMsg.style.display = "block"; delBtn.disabled = false; delBtn.textContent = "🗑️ ডিলিট";
+            adminMsg.textContent = "❌ " + formatError(err);
+            adminMsg.className = "alert-box alert-error";
+            adminMsg.style.display = "block";
+            delBtn.disabled = false;
+            delBtn.textContent = "🗑️ ডিলিট";
           }
         });
-        row.appendChild(meta); row.appendChild(delBtn); adminUsersList.appendChild(row);
+
+        row.appendChild(meta);
+        row.appendChild(delBtn);
+        adminUsersList.appendChild(row);
       });
     }
 
     function loadContacts() {
       if (unsubUsers) unsubUsers();
-      unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
-        dbBanner.style.display = "none"; allUsers = []; usersMap = {};
-        snapshot.forEach((docSnap) => {
-          const u = docSnap.data();
-          if (u.uid !== currentUser.uid && u.email && !u.deleted && !deletedUidsSet.has(u.uid)) { allUsers.push(u); usersMap[u.uid] = u; }
-        });
-        renderContacts();
-        if (adminModal.style.display === "flex") renderAdminUsersList();
-        if (groupInfoModal.style.display === "flex") renderGroupInfoModal();
-        if (activeChatType === "direct" && selectedPeer) {
-          const updated = usersMap[selectedPeer.uid];
-          if (updated) { selectedPeer = updated; updateChatHeaderUI(); }
-          else { activeChatType = null; selectedPeer = null; activeChatContainer.style.display = "none"; emptyChatState.style.display = "flex"; }
-        }
-      }, showDbError);
+      unsubUsers = onSnapshot(
+        collection(db, "users"),
+        (snapshot) => {
+          dbBanner.style.display = "none";
+          allUsers = [];
+          usersMap = {};
+
+          snapshot.forEach((docSnap) => {
+            const u = docSnap.data();
+            if (u.uid !== currentUser.uid && u.email && !u.deleted && !deletedUidsSet.has(u.uid)) {
+              allUsers.push(u);
+              usersMap[u.uid] = u;
+            }
+          });
+
+          renderContacts();
+          if (adminModal.style.display === "flex") renderAdminUsersList();
+          if (groupInfoModal.style.display === "flex") renderGroupInfoModal();
+
+          if (activeChatType === "direct" && selectedPeer) {
+            const updated = usersMap[selectedPeer.uid];
+            if (updated) {
+              selectedPeer = updated;
+              updateChatHeaderUI();
+            } else {
+              activeChatType = null;
+              selectedPeer = null;
+              activeChatContainer.style.display = "none";
+              emptyChatState.style.display = "flex";
+            }
+          }
+        },
+        showDbError
+      );
     }
 
     function loadRecentChats() {
       if (unsubRecentChats) unsubRecentChats();
       const q = query(collection(db, "chats"), where("participants", "array-contains", currentUser.uid));
-      unsubRecentChats = onSnapshot(q, (snapshot) => {
-        recentChats = []; recentChatsMap = {}; let shouldPlayReceive = false;
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          const peerUid = (data.participants || []).find((id) => id !== currentUser.uid);
-          if (peerUid) {
-            const updatedAtMs = data.updatedAtMs || 0, prevTime = lastChatMsgTimes[docSnap.id] || 0;
-            if (!isFirstRecentLoad && updatedAtMs > prevTime && data.lastSenderId && data.lastSenderId !== currentUser.uid && !(activeChatType === "direct" && selectedPeer?.uid === peerUid)) shouldPlayReceive = true;
-            lastChatMsgTimes[docSnap.id] = updatedAtMs;
-            const item = { type: "direct", chatId: docSnap.id, peerUid, lastMessage: data.lastMessage || "", lastSenderId: data.lastSenderId || "", lastMessageSeen: !!data.lastMessageSeen, unreadCount: data.unreadCounts?.[currentUser.uid] || 0, typingPeerAt: data.typing?.[peerUid] || 0, updatedAtMs };
-            recentChats.push(item); recentChatsMap[peerUid] = item;
-          }
-        });
-        isFirstRecentLoad = false; if (shouldPlayReceive) playReceivedSound();
-        renderContacts(); if (activeChatType === "direct") updateChatHeaderUI();
-      }, showDbError);
+
+      unsubRecentChats = onSnapshot(
+        q,
+        (snapshot) => {
+          recentChats = [];
+          recentChatsMap = {};
+          let shouldPlayReceive = false;
+
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            const peerUid = (data.participants || []).find((id) => id !== currentUser.uid);
+            if (peerUid) {
+              const updatedAtMs = data.updatedAtMs || 0;
+              const prevTime = lastChatMsgTimes[docSnap.id] || 0;
+
+              if (
+                !isFirstRecentLoad &&
+                updatedAtMs > prevTime &&
+                data.lastSenderId &&
+                data.lastSenderId !== currentUser.uid &&
+                !(activeChatType === "direct" && selectedPeer?.uid === peerUid)
+              ) {
+                shouldPlayReceive = true;
+              }
+              lastChatMsgTimes[docSnap.id] = updatedAtMs;
+
+              const item = {
+                type: "direct",
+                chatId: docSnap.id,
+                peerUid,
+                lastMessage: data.lastMessage || "",
+                lastSenderId: data.lastSenderId || "",
+                lastMessageSeen: !!data.lastMessageSeen,
+                unreadCount: data.unreadCounts?.[currentUser.uid] || 0,
+                typingPeerAt: data.typing?.[peerUid] || 0,
+                updatedAtMs
+              };
+              recentChats.push(item);
+              recentChatsMap[peerUid] = item;
+            }
+          });
+
+          isFirstRecentLoad = false;
+          if (shouldPlayReceive) playReceivedSound();
+
+          renderContacts();
+          if (activeChatType === "direct") updateChatHeaderUI();
+        },
+        showDbError
+      );
     }
 
     function loadMyGroups() {
       if (unsubGroups) unsubGroups();
       const q = query(collection(db, "groups"), where("members", "array-contains", currentUser.uid));
-      unsubGroups = onSnapshot(q, (snapshot) => {
-        myGroups = []; groupsMap = {}; let shouldPlayReceive = false;
-        snapshot.forEach((docSnap) => {
-          const g = { ...docSnap.data(), id: docSnap.id, type: "group" };
-          const updatedAtMs = g.updatedAtMs || 0, prevTime = lastGroupMsgTimes[g.id] || 0;
-          if (!isFirstGroupsLoad && updatedAtMs > prevTime && g.lastSenderId && g.lastSenderId !== currentUser.uid && !(activeChatType === "group" && selectedGroup?.id === g.id)) shouldPlayReceive = true;
-          lastGroupMsgTimes[g.id] = updatedAtMs;
-          myGroups.push(g); groupsMap[g.id] = g;
-        });
-        isFirstGroupsLoad = false; if (shouldPlayReceive) playReceivedSound();
-        renderContacts(); if (groupInfoModal.style.display === "flex") renderGroupInfoModal();
-        if (activeChatType === "group" && selectedGroup) {
-          if (groupsMap[selectedGroup.id]) { selectedGroup = groupsMap[selectedGroup.id]; updateChatHeaderUI(); }
-          else { activeChatType = null; selectedGroup = null; activeChatContainer.style.display = "none"; emptyChatState.style.display = "flex"; }
-        }
-      }, showDbError);
+
+      unsubGroups = onSnapshot(
+        q,
+        (snapshot) => {
+          myGroups = [];
+          groupsMap = {};
+          let shouldPlayReceive = false;
+
+          snapshot.forEach((docSnap) => {
+            const g = { ...docSnap.data(), id: docSnap.id, type: "group" };
+            const updatedAtMs = g.updatedAtMs || 0;
+            const prevTime = lastGroupMsgTimes[g.id] || 0;
+
+            if (
+              !isFirstGroupsLoad &&
+              updatedAtMs > prevTime &&
+              g.lastSenderId &&
+              g.lastSenderId !== currentUser.uid &&
+              !(activeChatType === "group" && selectedGroup?.id === g.id)
+            ) {
+              shouldPlayReceive = true;
+            }
+            lastGroupMsgTimes[g.id] = updatedAtMs;
+
+            myGroups.push(g);
+            groupsMap[g.id] = g;
+          });
+
+          isFirstGroupsLoad = false;
+          if (shouldPlayReceive) playReceivedSound();
+
+          renderContacts();
+          if (groupInfoModal.style.display === "flex") renderGroupInfoModal();
+          if (activeChatType === "group" && selectedGroup) {
+            if (groupsMap[selectedGroup.id]) {
+              selectedGroup = groupsMap[selectedGroup.id];
+              updateChatHeaderUI();
+            } else {
+              activeChatType = null;
+              selectedGroup = null;
+              activeChatContainer.style.display = "none";
+              emptyChatState.style.display = "flex";
+            }
+          }
+        },
+        showDbError
+      );
     }
 
     searchInput.addEventListener("input", renderContacts);
 
     function renderContacts() {
-      const term = searchInput.value.trim().toLowerCase(); contactsList.innerHTML = "";
+      const term = searchInput.value.trim().toLowerCase();
+      contactsList.innerHTML = "";
+
       if (!term) {
         contactsLabel.textContent = "রিসেন্ট চ্যাট ও গ্রুপ";
+
         const combined = [];
-        recentChats.forEach((rc) => { if (usersMap[rc.peerUid] && !deletedUidsSet.has(rc.peerUid)) combined.push(rc); });
+        recentChats.forEach((rc) => {
+          if (usersMap[rc.peerUid] && !deletedUidsSet.has(rc.peerUid)) combined.push(rc);
+        });
         myGroups.forEach((g) => combined.push(g));
+
         combined.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+
         if (combined.length === 0) {
           const emptyMsg = document.createElement("p");
           emptyMsg.textContent = "কোনো চ্যাট বা গ্রুপ নেই। ওপরের সার্চ বক্সে বন্ধু খুঁজুন অথবা 👥+ দিয়ে গ্রুপ বানান।";
           emptyMsg.style.cssText = "text-align:center; color: var(--text-muted); font-size: 13px; margin-top: 26px; padding: 0 16px; line-height: 1.5;";
-          contactsList.appendChild(emptyMsg); return;
+          contactsList.appendChild(emptyMsg);
+          return;
         }
+
         combined.forEach((item) => {
-          const timeText = item.updatedAtMs ? new Date(item.updatedAtMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+          const timeText = item.updatedAtMs
+            ? new Date(item.updatedAtMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "";
+
           if (item.type === "group") {
             const unread = item.unreadCounts?.[currentUser.uid] || 0;
             const prefix = item.lastSenderName && item.lastSenderId !== currentUser.uid ? `${item.lastSenderName}: ` : "";
-            contactsList.appendChild(buildGroupCard(item, { subtitle: prefix + (item.lastMessage || "গ্রুপ চ্যাট শুরু করুন..."), timeText, unreadCount: unread }));
+            contactsList.appendChild(buildGroupCard(item, {
+              subtitle: prefix + (item.lastMessage || "গ্রুপ চ্যাট শুরু করুন..."),
+              timeText,
+              unreadCount: unread
+            }));
           } else {
             const u = usersMap[item.peerUid];
             const isPeerTyping = (Date.now() - item.typingPeerAt) < 4000;
-            contactsList.appendChild(buildContactCard(u, { subtitle: isPeerTyping ? "✍️ টাইপ করছে..." : (item.lastMessage || "কথা শুরু করুন..."), isTyping: isPeerTyping, timeText, unreadCount: item.unreadCount, showSentStatus: !isPeerTyping && item.lastSenderId === currentUser.uid, isLastSeen: item.lastMessageSeen }));
+            contactsList.appendChild(buildContactCard(u, {
+              subtitle: isPeerTyping ? "✍️ টাইপ করছে..." : (item.lastMessage || "কথা শুরু করুন..."),
+              isTyping: isPeerTyping,
+              timeText,
+              unreadCount: item.unreadCount,
+              showSentStatus: !isPeerTyping && item.lastSenderId === currentUser.uid,
+              isLastSeen: item.lastMessageSeen
+            }));
           }
         });
         return;
       }
+
       contactsLabel.textContent = "সার্চ রেজাল্ট";
       const matchedGroups = myGroups.filter((g) => (g.name || "").toLowerCase().includes(term));
       const matchedUsers = filterUsersByTerm(term);
+
       if (matchedGroups.length === 0 && matchedUsers.length === 0) {
         const emptyMsg = document.createElement("p");
         emptyMsg.textContent = "এই নাম, নাম্বার বা ID-তে কিছু পাওয়া যায়নি";
         emptyMsg.style.cssText = "text-align:center; color: var(--text-muted); font-size: 13px; margin-top: 24px; padding: 0 14px;";
-        contactsList.appendChild(emptyMsg); return;
+        contactsList.appendChild(emptyMsg);
+        return;
       }
-      matchedGroups.forEach((g) => { contactsList.appendChild(buildGroupCard(g, { subtitle: `${(g.members || []).length} জন মেম্বার` })); });
+
+      matchedGroups.forEach((g) => {
+        contactsList.appendChild(buildGroupCard(g, { subtitle: `${(g.members || []).length} জন মেম্বার` }));
+      });
+
       matchedUsers.forEach((u) => {
-        const sid = u.shortId || makeShortId(u.uid), badge = u.phoneVerified ? "✅" : "";
-        contactsList.appendChild(buildContactCard(u, { subtitle: u.phone ? `📞 ${u.phone} ${badge} • ${sid}` : `ID: ${sid}` }));
+        const sid = u.shortId || makeShortId(u.uid);
+        const badge = u.phoneVerified ? "✅" : "";
+        const sub = u.phone ? `📞 ${u.phone} ${badge} • ${sid}` : `ID: ${sid}`;
+        contactsList.appendChild(buildContactCard(u, { subtitle: sub }));
       });
     }
 
     function buildContactCard(u, opts = {}) {
       const { subtitle = "", timeText = "", unreadCount = 0, showSentStatus = false, isLastSeen = false, isTyping = false } = opts;
+
       const item = document.createElement("div");
-      item.className = "contact-item" + (activeChatType === "direct" && selectedPeer?.uid === u.uid ? " active" : "") + (unreadCount > 0 ? " has-unread" : "");
-      const avatar = document.createElement("div"); avatar.className = "avatar";
-      const contentSpan = document.createElement("span"); renderAvatarContent(avatar, contentSpan, u.name || "User", u.photoURL, u.color); avatar.appendChild(contentSpan);
-      const dot = document.createElement("span"); dot.className = "status-dot" + (u.online ? " online" : ""); avatar.appendChild(dot);
-      const info = document.createElement("div"); info.className = "contact-info";
-      const topRow = document.createElement("div"); topRow.className = "contact-info-top";
-      const h5 = document.createElement("h5"); h5.textContent = u.name || "User"; topRow.appendChild(h5);
-      if (timeText) { const tSpan = document.createElement("span"); tSpan.className = "contact-time"; tSpan.textContent = timeText; topRow.appendChild(tSpan); }
-      const bottomRow = document.createElement("div"); bottomRow.className = "contact-info-bottom";
-      const p = document.createElement("p"); if (isTyping) p.style.color = "var(--accent-secondary)";
-      if (showSentStatus) { const st = document.createElement("span"); st.className = "chat-list-status " + (isLastSeen ? "seen" : "unseen"); st.textContent = isLastSeen ? "✦" : "••"; p.appendChild(st); }
-      p.appendChild(document.createTextNode(subtitle)); bottomRow.appendChild(p);
-      if (unreadCount > 0) { const badge = document.createElement("span"); badge.className = "unread-badge"; badge.textContent = unreadCount > 99 ? "99+" : unreadCount; bottomRow.appendChild(badge); }
-      info.appendChild(topRow); info.appendChild(bottomRow); item.appendChild(avatar); item.appendChild(info);
-      item.addEventListener("click", () => selectContact(u)); return item;
+      item.className = "contact-item" +
+        (activeChatType === "direct" && selectedPeer?.uid === u.uid ? " active" : "") +
+        (unreadCount > 0 ? " has-unread" : "");
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      const contentSpan = document.createElement("span");
+      renderAvatarContent(avatar, contentSpan, u.name || "User", u.photoURL, u.color);
+      avatar.appendChild(contentSpan);
+
+      const dot = document.createElement("span");
+      dot.className = "status-dot" + (u.online ? " online" : "");
+      avatar.appendChild(dot);
+
+      const info = document.createElement("div");
+      info.className = "contact-info";
+
+      const topRow = document.createElement("div");
+      topRow.className = "contact-info-top";
+      const h5 = document.createElement("h5");
+      h5.textContent = u.name || "User";
+      topRow.appendChild(h5);
+
+      if (timeText) {
+        const tSpan = document.createElement("span");
+        tSpan.className = "contact-time";
+        tSpan.textContent = timeText;
+        topRow.appendChild(tSpan);
+      }
+
+      const bottomRow = document.createElement("div");
+      bottomRow.className = "contact-info-bottom";
+      const p = document.createElement("p");
+      if (isTyping) p.style.color = "var(--accent-secondary)";
+
+      if (showSentStatus) {
+        const st = document.createElement("span");
+        st.className = "chat-list-status " + (isLastSeen ? "seen" : "unseen");
+        st.textContent = isLastSeen ? "✦" : "••";
+        p.appendChild(st);
+      }
+      p.appendChild(document.createTextNode(subtitle));
+      bottomRow.appendChild(p);
+
+      if (unreadCount > 0) {
+        const badge = document.createElement("span");
+        badge.className = "unread-badge";
+        badge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+        bottomRow.appendChild(badge);
+      }
+
+      info.appendChild(topRow);
+      info.appendChild(bottomRow);
+      item.appendChild(avatar);
+      item.appendChild(info);
+      item.addEventListener("click", () => selectContact(u));
+      return item;
     }
 
     function buildGroupCard(g, opts = {}) {
       const { subtitle = "", timeText = "", unreadCount = 0 } = opts;
+
       const item = document.createElement("div");
-      item.className = "contact-item" + (activeChatType === "group" && selectedGroup?.id === g.id ? " active" : "") + (unreadCount > 0 ? " has-unread" : "");
-      const avatar = document.createElement("div"); avatar.className = "avatar"; avatar.style.background = g.color || "#6366f1"; avatar.textContent = "👥";
-      const info = document.createElement("div"); info.className = "contact-info";
-      const topRow = document.createElement("div"); topRow.className = "contact-info-top";
-      const h5 = document.createElement("h5"); h5.textContent = g.name;
-      const tag = document.createElement("span"); tag.className = "group-tag"; tag.textContent = "Group"; h5.appendChild(tag); topRow.appendChild(h5);
-      if (timeText) { const tSpan = document.createElement("span"); tSpan.className = "contact-time"; tSpan.textContent = timeText; topRow.appendChild(tSpan); }
-      const bottomRow = document.createElement("div"); bottomRow.className = "contact-info-bottom";
-      const p = document.createElement("p"); p.textContent = subtitle; bottomRow.appendChild(p);
-      if (unreadCount > 0) { const badge = document.createElement("span"); badge.className = "unread-badge"; badge.textContent = unreadCount > 99 ? "99+" : unreadCount; bottomRow.appendChild(badge); }
-      info.appendChild(topRow); info.appendChild(bottomRow); item.appendChild(avatar); item.appendChild(info);
-      item.addEventListener("click", () => selectGroup(g)); return item;
+      item.className = "contact-item" +
+        (activeChatType === "group" && selectedGroup?.id === g.id ? " active" : "") +
+        (unreadCount > 0 ? " has-unread" : "");
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.style.background = g.color || "#6366f1";
+      avatar.textContent = "👥";
+
+      const info = document.createElement("div");
+      info.className = "contact-info";
+
+      const topRow = document.createElement("div");
+      topRow.className = "contact-info-top";
+
+      const h5 = document.createElement("h5");
+      h5.textContent = g.name;
+      const tag = document.createElement("span");
+      tag.className = "group-tag";
+      tag.textContent = "Group";
+      h5.appendChild(tag);
+      topRow.appendChild(h5);
+
+      if (timeText) {
+        const tSpan = document.createElement("span");
+        tSpan.className = "contact-time";
+        tSpan.textContent = timeText;
+        topRow.appendChild(tSpan);
+      }
+
+      const bottomRow = document.createElement("div");
+      bottomRow.className = "contact-info-bottom";
+      const p = document.createElement("p");
+      p.textContent = subtitle;
+      bottomRow.appendChild(p);
+
+      if (unreadCount > 0) {
+        const badge = document.createElement("span");
+        badge.className = "unread-badge";
+        badge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+        bottomRow.appendChild(badge);
+      }
+
+      info.appendChild(topRow);
+      info.appendChild(bottomRow);
+      item.appendChild(avatar);
+      item.appendChild(info);
+      item.addEventListener("click", () => selectGroup(g));
+      return item;
     }
 
     function selectContact(user) {
-      unlockAllAudio(); activeChatType = "direct"; selectedPeer = user; selectedGroup = null;
+      unlockAllAudio();
+      activeChatType = "direct";
+      selectedPeer = user;
+      selectedGroup = null;
       if (unsubGroupCallDoc) { unsubGroupCallDoc(); unsubGroupCallDoc = null; }
-      groupCallBanner.style.display = "none"; groupInfoBtn.style.display = "none";
-      renderContacts(); emptyChatState.style.display = "none"; activeChatContainer.style.display = "flex"; appScreen.classList.add("mobile-chat-open");
+      groupCallBanner.style.display = "none";
+      groupInfoBtn.style.display = "none";
+
+      renderContacts();
+      emptyChatState.style.display = "none";
+      activeChatContainer.style.display = "flex";
+      appScreen.classList.add("mobile-chat-open");
+
       updateChatHeaderUI();
+
       const chatId = getChatId(currentUser.uid, user.uid);
       if (recentChatsMap[user.uid]?.unreadCount > 0) {
-        setDoc(doc(db, "chats", chatId), { participants: [currentUser.uid, user.uid], unreadCounts: { [currentUser.uid]: 0 } }, { merge: true }).catch(() => {});
+        setDoc(doc(db, "chats", chatId), {
+          participants: [currentUser.uid, user.uid],
+          unreadCounts: { [currentUser.uid]: 0 }
+        }, { merge: true }).catch(() => {});
       }
+
       listenForDirectMessages(user.uid);
     }
 
     function selectGroup(group) {
-      unlockAllAudio(); activeChatType = "group"; selectedGroup = group; selectedPeer = null; groupInfoBtn.style.display = "flex";
-      renderContacts(); emptyChatState.style.display = "none"; activeChatContainer.style.display = "flex"; appScreen.classList.add("mobile-chat-open");
+      unlockAllAudio();
+      activeChatType = "group";
+      selectedGroup = group;
+      selectedPeer = null;
+      groupInfoBtn.style.display = "flex";
+
+      renderContacts();
+      emptyChatState.style.display = "none";
+      activeChatContainer.style.display = "flex";
+      appScreen.classList.add("mobile-chat-open");
+
       updateChatHeaderUI();
-      if (group.unreadCounts?.[currentUser.uid] > 0) updateDoc(doc(db, "groups", group.id), { [`unreadCounts.${currentUser.uid}`]: 0 }).catch(() => {});
-      listenForGroupMessages(group.id); listenGroupCallBanner(group.id);
+
+      if (group.unreadCounts?.[currentUser.uid] > 0) {
+        updateDoc(doc(db, "groups", group.id), {
+          [`unreadCounts.${currentUser.uid}`]: 0
+        }).catch(() => {});
+      }
+
+      listenForGroupMessages(group.id);
+      listenGroupCallBanner(group.id);
     }
 
     function updateChatHeaderUI() {
       const dot = document.getElementById("chat-peer-dot");
+
       if (activeChatType === "group" && selectedGroup) {
-        dot.style.display = "none"; chatPeerAvatar.style.background = selectedGroup.color || "#6366f1";
-        chatPeerContent.innerHTML = ""; chatPeerContent.style.width = "auto"; chatPeerContent.style.height = "auto"; chatPeerContent.textContent = "👥";
+        dot.style.display = "none";
+        chatPeerAvatar.style.background = selectedGroup.color || "#6366f1";
+        chatPeerContent.innerHTML = "";
+        chatPeerContent.style.width = "auto";
+        chatPeerContent.style.height = "auto";
+        chatPeerContent.textContent = "👥";
+
         chatPeerName.textContent = selectedGroup.name;
-        const memberCount = (selectedGroup.members || []).length, typingMap = selectedGroup.typing || {}, typingNames = [];
-        Object.keys(typingMap).forEach((uid) => { if (uid !== currentUser.uid && (Date.now() - typingMap[uid]) < 4000) typingNames.push(usersMap[uid]?.name || "কেউ"); });
-        if (typingNames.length > 0) { chatPeerStatus.textContent = `✍️ ${typingNames[0]} টাইপ করছে...`; chatPeerStatus.style.color = "var(--accent-secondary)"; }
-        else { chatPeerStatus.textContent = `${memberCount} জন মেম্বার`; chatPeerStatus.style.color = "var(--text-muted)"; }
+        const memberCount = (selectedGroup.members || []).length;
+        const typingMap = selectedGroup.typing || {};
+        let typingNames = [];
+        Object.keys(typingMap).forEach((uid) => {
+          if (uid !== currentUser.uid && (Date.now() - typingMap[uid]) < 4000) {
+            typingNames.push(usersMap[uid]?.name || "কেউ");
+          }
+        });
+
+        if (typingNames.length > 0) {
+          chatPeerStatus.textContent = `✍️ ${typingNames[0]} টাইপ করছে...`;
+          chatPeerStatus.style.color = "var(--accent-secondary)";
+        } else {
+          chatPeerStatus.textContent = `${memberCount} জন মেম্বার`;
+          chatPeerStatus.style.color = "var(--text-muted)";
+        }
         return;
       }
+
       if (activeChatType === "direct" && selectedPeer) {
-        dot.style.display = "block"; const displayName = selectedPeer.name || "User";
-        renderAvatarContent(chatPeerAvatar, chatPeerContent, displayName, selectedPeer.photoURL, selectedPeer.color); chatPeerName.textContent = displayName;
-        const rc = recentChatsMap[selectedPeer.uid], isTyping = rc && (Date.now() - rc.typingPeerAt) < 4000;
-        if (selectedPeer.online) dot.classList.add("online"); else dot.classList.remove("online");
-        if (isTyping) { chatPeerStatus.textContent = "✍️ টাইপ করছে..."; chatPeerStatus.style.color = "var(--accent-secondary)"; }
-        else if (selectedPeer.online) { chatPeerStatus.textContent = "Online"; chatPeerStatus.style.color = "var(--success)"; }
-        else { chatPeerStatus.textContent = selectedPeer.phone ? `Offline • ${selectedPeer.phone}` : "Offline"; chatPeerStatus.style.color = "var(--text-muted)"; }
+        dot.style.display = "block";
+        const displayName = selectedPeer.name || "User";
+        renderAvatarContent(chatPeerAvatar, chatPeerContent, displayName, selectedPeer.photoURL, selectedPeer.color);
+        chatPeerName.textContent = displayName;
+
+        const rc = recentChatsMap[selectedPeer.uid];
+        const isTyping = rc && (Date.now() - rc.typingPeerAt) < 4000;
+
+        if (selectedPeer.online) dot.classList.add("online");
+        else dot.classList.remove("online");
+
+        if (isTyping) {
+          chatPeerStatus.textContent = "✍️ টাইপ করছে...";
+          chatPeerStatus.style.color = "var(--accent-secondary)";
+        } else if (selectedPeer.online) {
+          chatPeerStatus.textContent = "Online";
+          chatPeerStatus.style.color = "var(--success)";
+        } else {
+          chatPeerStatus.textContent = selectedPeer.phone ? `Offline • ${selectedPeer.phone}` : "Offline";
+          chatPeerStatus.style.color = "var(--text-muted)";
+        }
       }
     }
 
     backBtn.addEventListener("click", () => {
-      appScreen.classList.remove("mobile-chat-open"); activeChatType = null; selectedPeer = null; selectedGroup = null;
+      appScreen.classList.remove("mobile-chat-open");
+      activeChatType = null;
+      selectedPeer = null;
+      selectedGroup = null;
       if (unsubMessages) { unsubMessages(); unsubMessages = null; }
       if (unsubGroupCallDoc) { unsubGroupCallDoc(); unsubGroupCallDoc = null; }
     });
@@ -2375,37 +2634,88 @@
       const chatId = getChatId(currentUser.uid, peerUid);
       const q = query(collection(db, "chats", chatId, "messages"), orderBy("timestamp", "asc"));
       let isFirstChatLoad = true;
+
       unsubMessages = onSnapshot(q, (snapshot) => {
         if (!isFirstChatLoad) {
           let receivedNew = false;
-          snapshot.docChanges().forEach((change) => { if (change.type === "added" && change.doc.data().senderId !== currentUser.uid) receivedNew = true; });
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added" && change.doc.data().senderId !== currentUser.uid) receivedNew = true;
+          });
           if (receivedNew) playReceivedSound();
         }
-        isFirstChatLoad = false; messagesContainer.innerHTML = "";
-        if (snapshot.empty) { messagesContainer.innerHTML = '<p style="margin:auto; color:var(--text-muted); font-size:13px;">এখনো কোনো মেসেজ নেই। হাই বলুন! 👋</p>'; return; }
-        let lastDateLabel = "", markedAnySeen = false;
+        isFirstChatLoad = false;
+
+        messagesContainer.innerHTML = "";
+        if (snapshot.empty) {
+          messagesContainer.innerHTML = '<p style="margin:auto; color:var(--text-muted); font-size:13px;">এখনো কোনো মেসেজ নেই। হাই বলুন! 👋</p>';
+          return;
+        }
+
+        let lastDateLabel = "";
+        let markedAnySeen = false;
+
         snapshot.forEach((docSnap) => {
           const m = docSnap.data();
-          if (m.senderId !== currentUser.uid && !m.seen) { markedAnySeen = true; updateDoc(docSnap.ref, { seen: true, seenAt: serverTimestamp() }).catch(() => {}); }
-          const msgDate = m.timestamp?.toDate ? m.timestamp.toDate() : new Date(), dateLabel = formatDateLabel(msgDate);
-          if (dateLabel !== lastDateLabel) { lastDateLabel = dateLabel; const divEl = document.createElement("div"); divEl.className = "date-divider"; divEl.textContent = dateLabel; messagesContainer.appendChild(divEl); }
-          const isMine = m.senderId === currentUser.uid, bubble = document.createElement("div");
+          if (m.senderId !== currentUser.uid && !m.seen) {
+            markedAnySeen = true;
+            updateDoc(docSnap.ref, { seen: true, seenAt: serverTimestamp() }).catch(() => {});
+          }
+
+          const msgDate = m.timestamp?.toDate ? m.timestamp.toDate() : new Date();
+          const dateLabel = formatDateLabel(msgDate);
+          if (dateLabel !== lastDateLabel) {
+            lastDateLabel = dateLabel;
+            const divEl = document.createElement("div");
+            divEl.className = "date-divider";
+            divEl.textContent = dateLabel;
+            messagesContainer.appendChild(divEl);
+          }
+
+          const isMine = m.senderId === currentUser.uid;
+          const bubble = document.createElement("div");
           bubble.className = "msg-bubble " + (isMine ? "sent" : "received");
-          const textSpan = document.createElement("span"); textSpan.textContent = m.text; bubble.appendChild(textSpan);
-          const metaDiv = document.createElement("div"); metaDiv.className = "msg-meta";
-          const timeSpan = document.createElement("span"); timeSpan.className = "msg-time";
-          timeSpan.textContent = m.timestamp?.toDate ? msgDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "...";
+
+          const textSpan = document.createElement("span");
+          textSpan.textContent = m.text;
+          bubble.appendChild(textSpan);
+
+          const metaDiv = document.createElement("div");
+          metaDiv.className = "msg-meta";
+
+          const timeSpan = document.createElement("span");
+          timeSpan.className = "msg-time";
+          timeSpan.textContent = m.timestamp?.toDate
+            ? msgDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "...";
           metaDiv.appendChild(timeSpan);
+
           if (isMine) {
             const pill = document.createElement("span");
-            if (m.seen) { pill.className = "receipt-pill seen"; pill.textContent = "✦ Seen"; }
-            else if (selectedPeer?.online) { pill.className = "receipt-pill delivered"; pill.textContent = "•• Unseen"; }
-            else { pill.className = "receipt-pill sent"; pill.textContent = "• Sent"; }
+            if (m.seen) {
+              pill.className = "receipt-pill seen";
+              pill.textContent = "✦ Seen";
+            } else if (selectedPeer?.online) {
+              pill.className = "receipt-pill delivered";
+              pill.textContent = "•• Unseen";
+            } else {
+              pill.className = "receipt-pill sent";
+              pill.textContent = "• Sent";
+            }
             metaDiv.appendChild(pill);
           }
-          bubble.appendChild(metaDiv); messagesContainer.appendChild(bubble);
+
+          bubble.appendChild(metaDiv);
+          messagesContainer.appendChild(bubble);
         });
-        if (markedAnySeen) setDoc(doc(db, "chats", chatId), { participants: [currentUser.uid, peerUid], lastMessageSeen: true, unreadCounts: { [currentUser.uid]: 0 } }, { merge: true }).catch(() => {});
+
+        if (markedAnySeen) {
+          setDoc(doc(db, "chats", chatId), {
+            participants: [currentUser.uid, peerUid],
+            lastMessageSeen: true,
+            unreadCounts: { [currentUser.uid]: 0 }
+          }, { merge: true }).catch(() => {});
+        }
+
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
       }, showDbError);
     }
@@ -2414,78 +2724,178 @@
       if (unsubMessages) unsubMessages();
       const q = query(collection(db, "groups", groupId, "messages"), orderBy("timestamp", "asc"));
       let isFirstChatLoad = true;
+
       unsubMessages = onSnapshot(q, (snapshot) => {
         if (!isFirstChatLoad) {
           let receivedNew = false;
-          snapshot.docChanges().forEach((change) => { if (change.type === "added" && change.doc.data().senderId !== currentUser.uid) receivedNew = true; });
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added" && change.doc.data().senderId !== currentUser.uid) receivedNew = true;
+          });
           if (receivedNew) playReceivedSound();
         }
-        isFirstChatLoad = false; messagesContainer.innerHTML = "";
-        if (snapshot.empty) { messagesContainer.innerHTML = '<p style="margin:auto; color:var(--text-muted); font-size:13px;">গ্রুপে প্রথম মেসেজ পাঠান! 👋</p>'; return; }
+        isFirstChatLoad = false;
+
+        messagesContainer.innerHTML = "";
+        if (snapshot.empty) {
+          messagesContainer.innerHTML = '<p style="margin:auto; color:var(--text-muted); font-size:13px;">গ্রুপে প্রথম মেসেজ পাঠান! 👋</p>';
+          return;
+        }
+
         let lastDateLabel = "";
+
         snapshot.forEach((docSnap) => {
-          const m = docSnap.data(), seenArr = m.seenBy || [];
-          if (m.senderId !== currentUser.uid && !seenArr.includes(currentUser.uid)) updateDoc(docSnap.ref, { seenBy: arrayUnion(currentUser.uid) }).catch(() => {});
-          const msgDate = m.timestamp?.toDate ? m.timestamp.toDate() : new Date(), dateLabel = formatDateLabel(msgDate);
-          if (dateLabel !== lastDateLabel) { lastDateLabel = dateLabel; const divEl = document.createElement("div"); divEl.className = "date-divider"; divEl.textContent = dateLabel; messagesContainer.appendChild(divEl); }
-          const isMine = m.senderId === currentUser.uid, bubble = document.createElement("div");
+          const m = docSnap.data();
+          const seenArr = m.seenBy || [];
+          if (m.senderId !== currentUser.uid && !seenArr.includes(currentUser.uid)) {
+            updateDoc(docSnap.ref, { seenBy: arrayUnion(currentUser.uid) }).catch(() => {});
+          }
+
+          const msgDate = m.timestamp?.toDate ? m.timestamp.toDate() : new Date();
+          const dateLabel = formatDateLabel(msgDate);
+          if (dateLabel !== lastDateLabel) {
+            lastDateLabel = dateLabel;
+            const divEl = document.createElement("div");
+            divEl.className = "date-divider";
+            divEl.textContent = dateLabel;
+            messagesContainer.appendChild(divEl);
+          }
+
+          const isMine = m.senderId === currentUser.uid;
+          const bubble = document.createElement("div");
           bubble.className = "msg-bubble " + (isMine ? "sent" : "received");
-          if (!isMine) { const senderEl = document.createElement("span"); senderEl.className = "msg-sender-name"; senderEl.textContent = m.senderName || usersMap[m.senderId]?.name || "User"; bubble.appendChild(senderEl); }
-          const textSpan = document.createElement("span"); textSpan.textContent = m.text; bubble.appendChild(textSpan);
-          const metaDiv = document.createElement("div"); metaDiv.className = "msg-meta";
-          const timeSpan = document.createElement("span"); timeSpan.className = "msg-time";
-          timeSpan.textContent = m.timestamp?.toDate ? msgDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "...";
+
+          if (!isMine) {
+            const senderEl = document.createElement("span");
+            senderEl.className = "msg-sender-name";
+            senderEl.textContent = m.senderName || usersMap[m.senderId]?.name || "User";
+            bubble.appendChild(senderEl);
+          }
+
+          const textSpan = document.createElement("span");
+          textSpan.textContent = m.text;
+          bubble.appendChild(textSpan);
+
+          const metaDiv = document.createElement("div");
+          metaDiv.className = "msg-meta";
+
+          const timeSpan = document.createElement("span");
+          timeSpan.className = "msg-time";
+          timeSpan.textContent = m.timestamp?.toDate
+            ? msgDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "...";
           metaDiv.appendChild(timeSpan);
+
           if (isMine) {
             const othersSeen = seenArr.filter((id) => id !== currentUser.uid).length;
             const pill = document.createElement("span");
-            if (othersSeen > 0) { pill.className = "receipt-pill seen"; pill.textContent = `✦ Seen (${othersSeen})`; }
-            else { pill.className = "receipt-pill sent"; pill.textContent = "• Sent"; }
+            if (othersSeen > 0) {
+              pill.className = "receipt-pill seen";
+              pill.textContent = `✦ Seen (${othersSeen})`;
+            } else {
+              pill.className = "receipt-pill sent";
+              pill.textContent = "• Sent";
+            }
             metaDiv.appendChild(pill);
           }
-          bubble.appendChild(metaDiv); messagesContainer.appendChild(bubble);
+
+          bubble.appendChild(metaDiv);
+          messagesContainer.appendChild(bubble);
         });
+
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
       }, showDbError);
     }
 
     messageInput.addEventListener("input", () => {
       if (!currentUser || !activeChatType) return;
-      const now = Date.now(); if (now - lastTypingSentAt < 1500) return; lastTypingSentAt = now;
+      const now = Date.now();
+      if (now - lastTypingSentAt < 1500) return;
+      lastTypingSentAt = now;
+
       if (activeChatType === "direct" && selectedPeer) {
         const chatId = getChatId(currentUser.uid, selectedPeer.uid);
-        setDoc(doc(db, "chats", chatId), { participants: [currentUser.uid, selectedPeer.uid], typing: { [currentUser.uid]: now } }, { merge: true }).catch(() => {});
+        setDoc(doc(db, "chats", chatId), {
+          participants: [currentUser.uid, selectedPeer.uid],
+          typing: { [currentUser.uid]: now }
+        }, { merge: true }).catch(() => {});
       } else if (activeChatType === "group" && selectedGroup) {
         updateDoc(doc(db, "groups", selectedGroup.id), { [`typing.${currentUser.uid}`]: now }).catch(() => {});
       }
     });
 
     messageForm.addEventListener("submit", async (e) => {
-      e.preventDefault(); unlockAllAudio(); if (!activeChatType) return;
-      const text = messageInput.value.trim(); if (!text) return;
-      messageInput.value = ""; lastTypingSentAt = 0;
+      e.preventDefault();
+      unlockAllAudio();
+      if (!activeChatType) return;
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      messageInput.value = "";
+      lastTypingSentAt = 0;
+
       if (activeChatType === "direct" && selectedPeer) {
         const chatId = getChatId(currentUser.uid, selectedPeer.uid);
         try {
-          await addDoc(collection(db, "chats", chatId, "messages"), { senderId: currentUser.uid, senderName: currentUser.name, text, seen: false, seenAt: null, timestamp: serverTimestamp() });
-          playSentSound(); sendPushToPeer(selectedPeer, `💬 ${currentUser.name}`, text, "message");
-          await setDoc(doc(db, "chats", chatId), { participants: [currentUser.uid, selectedPeer.uid], lastMessage: text, lastSenderId: currentUser.uid, lastMessageSeen: false, updatedAtMs: Date.now(), unreadCounts: { [selectedPeer.uid]: increment(1), [currentUser.uid]: 0 }, typing: { [currentUser.uid]: 0 } }, { merge: true });
-        } catch (err) { showDbError(err); }
+          await addDoc(collection(db, "chats", chatId, "messages"), {
+            senderId: currentUser.uid,
+            senderName: currentUser.name,
+            text: text,
+            seen: false,
+            seenAt: null,
+            timestamp: serverTimestamp()
+          });
+          playSentSound();
+          sendPushToPeer(selectedPeer, `💬 ${currentUser.name}`, text, "message");
+
+          await setDoc(doc(db, "chats", chatId), {
+            participants: [currentUser.uid, selectedPeer.uid],
+            lastMessage: text,
+            lastSenderId: currentUser.uid,
+            lastMessageSeen: false,
+            updatedAtMs: Date.now(),
+            unreadCounts: { [selectedPeer.uid]: increment(1), [currentUser.uid]: 0 },
+            typing: { [currentUser.uid]: 0 }
+          }, { merge: true });
+        } catch (err) {
+          showDbError(err);
+        }
       } else if (activeChatType === "group" && selectedGroup) {
         const g = groupsMap[selectedGroup.id] || selectedGroup;
         try {
-          await addDoc(collection(db, "groups", g.id, "messages"), { senderId: currentUser.uid, senderName: currentUser.name, text, seenBy: [currentUser.uid], timestamp: serverTimestamp() });
-          playSentSound(); sendPushToGroup(g, `👥 ${g.name} (${currentUser.name})`, text, "message");
-          const updates = { lastMessage: text, lastSenderId: currentUser.uid, lastSenderName: currentUser.name, updatedAtMs: Date.now(), [`typing.${currentUser.uid}`]: 0, [`unreadCounts.${currentUser.uid}`]: 0 };
-          (g.members || []).forEach((uid) => { if (uid !== currentUser.uid) updates[`unreadCounts.${uid}`] = increment(1); });
+          await addDoc(collection(db, "groups", g.id, "messages"), {
+            senderId: currentUser.uid,
+            senderName: currentUser.name,
+            text: text,
+            seenBy: [currentUser.uid],
+            timestamp: serverTimestamp()
+          });
+          playSentSound();
+          sendPushToGroup(g, `👥 ${g.name} (${currentUser.name})`, text, "message");
+
+          const updates = {
+            lastMessage: text,
+            lastSenderId: currentUser.uid,
+            lastSenderName: currentUser.name,
+            updatedAtMs: Date.now(),
+            [`typing.${currentUser.uid}`]: 0,
+            [`unreadCounts.${currentUser.uid}`]: 0
+          };
+          (g.members || []).forEach((uid) => {
+            if (uid !== currentUser.uid) updates[`unreadCounts.${uid}`] = increment(1);
+          });
+
           await updateDoc(doc(db, "groups", g.id), updates);
-        } catch (err) { showDbError(err); }
+        } catch (err) {
+          showDbError(err);
+        }
       }
     });
 
     function listenGroupCallBanner(groupId) {
       if (unsubGroupCallDoc) unsubGroupCallDoc();
-      groupCallBanner.style.display = "none"; activeGroupCallBannerData = null;
+      groupCallBanner.style.display = "none";
+      activeGroupCallBannerData = null;
+
       unsubGroupCallDoc = onSnapshot(doc(db, "groupCalls", groupId), (snap) => {
         const data = snap.exists() ? snap.data() : null;
         if (data && data.active && data.sessionId && !callActive) {
@@ -2493,13 +2903,20 @@
           const typeLabel = data.callType === "video" ? "📹 গ্রুপ ভিডিও কল" : "📞 গ্রুপ অডিও কল";
           groupCallBannerText.textContent = `${typeLabel} চলছে (${data.startedByName || "কেউ"} শুরু করেছেন)`;
           groupCallBanner.style.display = "flex";
-        } else { activeGroupCallBannerData = null; groupCallBanner.style.display = "none"; }
+        } else {
+          activeGroupCallBannerData = null;
+          groupCallBanner.style.display = "none";
+        }
       }, () => {});
     }
 
     joinGroupCallBtn.addEventListener("click", () => {
       if (!activeGroupCallBannerData) return;
-      joinGroupCallSession(activeGroupCallBannerData.groupId, activeGroupCallBannerData.sessionId, activeGroupCallBannerData.callType === "video");
+      joinGroupCallSession(
+        activeGroupCallBannerData.groupId,
+        activeGroupCallBannerData.sessionId,
+        activeGroupCallBannerData.callType === "video"
+      );
     });
 
     startAudioCallBtn.addEventListener("click", () => {
@@ -2513,94 +2930,199 @@
     });
 
     async function startOrJoinGroupCall(withVideo) {
-      unlockAllAudio(); if (!selectedGroup || callActive) return;
+      unlockAllAudio();
+      if (!selectedGroup || callActive) return;
+
       const g = groupsMap[selectedGroup.id] || selectedGroup;
       try {
-        const gcRef = doc(db, "groupCalls", g.id), gcSnap = await getDoc(gcRef);
-        let sessionId, callIsVideo = withVideo;
+        const gcRef = doc(db, "groupCalls", g.id);
+        const gcSnap = await getDoc(gcRef);
+        let sessionId;
+        let callIsVideo = withVideo;
+
         if (gcSnap.exists() && gcSnap.data().active && gcSnap.data().sessionId) {
           const pSnap = await getDocs(collection(db, "groupCalls", g.id, "sessions", gcSnap.data().sessionId, "participants"));
-          let aliveCount = 0; pSnap.forEach((d) => { if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) aliveCount++; });
-          if (aliveCount > 0) { sessionId = gcSnap.data().sessionId; callIsVideo = gcSnap.data().callType === "video"; }
+          let aliveCount = 0;
+          pSnap.forEach((d) => { if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) aliveCount++; });
+          if (aliveCount > 0) {
+            sessionId = gcSnap.data().sessionId;
+            callIsVideo = gcSnap.data().callType === "video";
+          }
         }
+
         if (!sessionId) {
           sessionId = "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-          await setDoc(gcRef, { active: true, sessionId, callType: withVideo ? "video" : "audio", startedBy: currentUser.uid, startedByName: currentUser.name, updatedAtMs: Date.now() });
-          sendPushToGroup(g, withVideo ? `📹 ${g.name} — গ্রুপ ভিডিও কল` : `📞 ${g.name} — গ্রুপ অডিও কল`, `${currentUser.name} কল শুরু করেছেন`, "incoming_call", { callId: g.id });
+          await setDoc(gcRef, {
+            active: true,
+            sessionId: sessionId,
+            callType: withVideo ? "video" : "audio",
+            startedBy: currentUser.uid,
+            startedByName: currentUser.name,
+            updatedAtMs: Date.now()
+          });
+
+          sendPushToGroup(
+            g,
+            withVideo ? `📹 ${g.name} — গ্রুপ ভিডিও কল` : `📞 ${g.name} — গ্রুপ অডিও কল`,
+            `${currentUser.name} কল শুরু করেছেন — জয়েন করতে ট্যাপ করুন`,
+            "incoming_call",
+            { callId: g.id }
+          );
         }
+
         await joinGroupCallSession(g.id, sessionId, callIsVideo);
-      } catch (err) { alert("গ্রুপ কল চালু করা যায়নি: " + err.message); }
+      } catch (err) {
+        alert("গ্রুপ কল চালু করা যায়নি: " + err.message);
+      }
     }
 
     async function joinGroupCallSession(groupId, sessionId, withVideo) {
       if (callActive) return;
+
       try {
-        callActive = true; callMode = "group"; currentFacingMode = "user"; currentVideoQuality = "1080p"; isSpeakerOn = true;
-        activeGroupCallId = groupId; activeGroupSessionId = sessionId; activeGroupCallIsVideo = withVideo;
-        groupPeers = {}; groupAudioContainer.innerHTML = ""; groupVideoGrid.innerHTML = "";
+        callActive = true;
+        callMode = "group";
+        currentFacingMode = "user";
+        currentVideoQuality = "1080p";
+        isSpeakerOn = true;
+        activeGroupCallId = groupId;
+        activeGroupSessionId = sessionId;
+        activeGroupCallIsVideo = withVideo;
+        groupPeers = {};
+        groupAudioContainer.innerHTML = "";
+        groupVideoGrid.innerHTML = "";
+
         suspendSynthAudioForCall();
 
         localStream = await getCleanMediaStream(withVideo, currentFacingMode, currentVideoQuality);
+
         const gName = groupsMap[groupId]?.name || selectedGroup?.name || "Group Call";
-        callPeerName.textContent = `👥 ${gName}`; callOverlay.style.display = "flex";
-        singleVideoStage.style.display = "none"; groupVideoGrid.style.display = "grid";
+        callPeerName.textContent = `👥 ${gName}`;
+        callOverlay.style.display = "flex";
+        singleVideoStage.style.display = "none";
+        groupVideoGrid.style.display = "grid";
         toggleCamBtn.style.display = withVideo ? "inline-block" : "none";
         switchCamBtn.style.display = withVideo ? "inline-block" : "none";
         qualityBtn.style.display = withVideo ? "inline-block" : "none";
         if (withVideo) updateQualityButtonLabel();
         speakerBtn.style.display = window.PulseNative?.setSpeakerphone ? "inline-block" : "none";
         speakerBtn.textContent = isSpeakerOn ? "🔊 Speaker" : "📱 Ear";
-        toggleMicBtn.textContent = "🎤 Mute"; toggleCamBtn.textContent = "📷 Cam Off";
+        toggleMicBtn.textContent = "🎤 Mute";
+        toggleCamBtn.textContent = "📷 Cam Off";
         startCallTimer();
 
         addOrUpdateGroupTile(currentUser.uid, `${currentUser.name} (আপনি)`, currentUser.photoURL, myProfileData.color, localStream, withVideo, true);
+
         const myParticipantRef = doc(db, "groupCalls", groupId, "sessions", sessionId, "participants", currentUser.uid);
-        await setDoc(myParticipantRef, { uid: currentUser.uid, name: currentUser.name, photoURL: currentUser.photoURL || null, color: myProfileData.color || "#6366f1", lastPingMs: Date.now() });
-        groupHeartbeatTimer = setInterval(() => { updateDoc(myParticipantRef, { lastPingMs: Date.now() }).catch(() => {}); }, 15000);
-        unsubGroupCallRoot = onSnapshot(doc(db, "groupCalls", groupId), (snap) => { if (!snap.exists() || !snap.data().active) endGroupCallLocally(); });
+        await setDoc(myParticipantRef, {
+          uid: currentUser.uid,
+          name: currentUser.name,
+          photoURL: currentUser.photoURL || null,
+          color: myProfileData.color || "#6366f1",
+          lastPingMs: Date.now()
+        });
+
+        groupHeartbeatTimer = setInterval(() => {
+          updateDoc(myParticipantRef, { lastPingMs: Date.now() }).catch(() => {});
+        }, 15000);
+
+        unsubGroupCallRoot = onSnapshot(doc(db, "groupCalls", groupId), (snap) => {
+          if (!snap.exists() || !snap.data().active) endGroupCallLocally();
+        });
+
         const partsCol = collection(db, "groupCalls", groupId, "sessions", sessionId, "participants");
         unsubGroupParticipants = onSnapshot(partsCol, (snapshot) => {
-          const activeIds = new Set(), now = Date.now();
+          const activeIds = new Set();
+          const now = Date.now();
+
           snapshot.forEach((d) => {
             const p = d.data();
             if (p.uid !== currentUser.uid && (now - (p.lastPingMs || 0)) < 60000) {
-              activeIds.add(p.uid); if (!groupPeers[p.uid]) connectToGroupPeer(groupId, sessionId, p);
+              activeIds.add(p.uid);
+              if (!groupPeers[p.uid]) connectToGroupPeer(groupId, sessionId, p);
             }
           });
-          Object.keys(groupPeers).forEach((uid) => { if (!activeIds.has(uid)) cleanupGroupPeer(uid); });
+
+          Object.keys(groupPeers).forEach((uid) => {
+            if (!activeIds.has(uid)) cleanupGroupPeer(uid);
+          });
         });
-      } catch (err) { alert("ক্যামেরা/মাইক্রোফোন চালু করা যায়নি: " + err.message); endGroupCallLocally(); }
+      } catch (err) {
+        alert("ক্যামেরা/মাইক্রোফোন চালু করা যায়নি: " + err.message);
+        endGroupCallLocally();
+      }
     }
 
     function addOrUpdateGroupTile(uid, name, photoURL, color, stream, showVideo, isLocal = false) {
       let tile = document.getElementById("gtile-" + uid);
       if (!tile) {
-        tile = document.createElement("div"); tile.className = "group-tile"; tile.id = "gtile-" + uid;
-        const av = document.createElement("div"); av.className = "group-tile-avatar"; av.style.background = color || pickColor(name);
-        if (photoURL) { const img = document.createElement("img"); img.src = photoURL; av.appendChild(img); }
-        else av.textContent = (name || "U").charAt(0).toUpperCase();
-        tile.appendChild(av);
-        if (showVideo) {
-          const vid = document.createElement("video"); vid.autoplay = true; vid.playsInline = true; vid.muted = true;
-          if (isLocal && currentFacingMode === "user") vid.classList.add("mirrored");
-          vid.srcObject = stream; vid.play().catch(() => {}); tile.appendChild(vid);
+        tile = document.createElement("div");
+        tile.className = "group-tile";
+        tile.id = "gtile-" + uid;
+
+        const av = document.createElement("div");
+        av.className = "group-tile-avatar";
+        av.style.background = color || pickColor(name);
+        if (photoURL) {
+          const img = document.createElement("img");
+          img.src = photoURL;
+          av.appendChild(img);
+        } else {
+          av.textContent = (name || "U").charAt(0).toUpperCase();
         }
-        const lbl = document.createElement("div"); lbl.className = "group-tile-label"; lbl.textContent = name; tile.appendChild(lbl);
+        tile.appendChild(av);
+
+        if (showVideo) {
+          const vid = document.createElement("video");
+          vid.autoplay = true;
+          vid.playsInline = true;
+          vid.muted = true;
+          if (isLocal && currentFacingMode === "user") vid.classList.add("mirrored");
+          vid.srcObject = stream;
+          vid.play().catch(() => {});
+          tile.appendChild(vid);
+        }
+
+        const lbl = document.createElement("div");
+        lbl.className = "group-tile-label";
+        lbl.textContent = name;
+        tile.appendChild(lbl);
+
         groupVideoGrid.appendChild(tile);
       } else if (showVideo) {
         const vid = tile.querySelector("video");
-        if (vid) { vid.srcObject = stream; if (isLocal) vid.classList.toggle("mirrored", currentFacingMode === "user"); vid.play().catch(() => {}); }
+        if (vid) {
+          vid.srcObject = stream;
+          if (isLocal) vid.classList.toggle("mirrored", currentFacingMode === "user");
+          vid.play().catch(() => {});
+        }
       }
       return tile;
     }
 
     async function connectToGroupPeer(groupId, sessionId, peer) {
-      const peerUid = peer.uid, peerPc = new RTCPeerConnection(rtcConfig);
-      const peerAudioStream = new MediaStream(), peerVideoStream = new MediaStream();
-      const audioEl = document.createElement("audio"); audioEl.autoplay = true; audioEl.playsInline = true; audioEl.srcObject = peerAudioStream;
+      const peerUid = peer.uid;
+      const peerPc = new RTCPeerConnection(rtcConfig);
+      const peerAudioStream = new MediaStream();
+      const peerVideoStream = new MediaStream();
+
+      const audioEl = document.createElement("audio");
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      audioEl.srcObject = peerAudioStream;
       groupAudioContainer.appendChild(audioEl);
+
       addOrUpdateGroupTile(peerUid, peer.name || "User", peer.photoURL, peer.color, peerVideoStream, activeGroupCallIsVideo, false);
-      const entry = { pc: peerPc, audioStream: peerAudioStream, videoStream: peerVideoStream, audioEl, pendingCands: [], unsubSig: null, unsubCands: null };
+
+      const entry = {
+        pc: peerPc,
+        audioStream: peerAudioStream,
+        videoStream: peerVideoStream,
+        audioEl: audioEl,
+        pendingCands: [],
+        unsubSig: null,
+        unsubCands: null
+      };
       groupPeers[peerUid] = entry;
 
       localStream.getTracks().forEach((t) => peerPc.addTrack(t, localStream));
@@ -2610,17 +3132,27 @@
       peerPc.ontrack = (event) => {
         const tracks = event.streams?.[0] ? event.streams[0].getTracks() : (event.track ? [event.track] : []);
         tracks.forEach((t) => {
-          if (t.kind === "audio" && !peerAudioStream.getTracks().some((rt) => rt.id === t.id)) peerAudioStream.addTrack(t);
-          else if (t.kind === "video" && !peerVideoStream.getTracks().some((rt) => rt.id === t.id)) peerVideoStream.addTrack(t);
+          if (t.kind === "audio" && !peerAudioStream.getTracks().some((rt) => rt.id === t.id)) {
+            peerAudioStream.addTrack(t);
+          } else if (t.kind === "video" && !peerVideoStream.getTracks().some((rt) => rt.id === t.id)) {
+            peerVideoStream.addTrack(t);
+          }
         });
         audioEl.play().catch(() => {});
       };
 
       const pairId = [currentUser.uid, peerUid].sort().join("_");
       const sigRef = doc(db, "groupCalls", groupId, "sessions", sessionId, "signals", pairId);
-      const offerCandsCol = collection(sigRef, "offerCandidates"), answerCandsCol = collection(sigRef, "answerCandidates");
+      const offerCandsCol = collection(sigRef, "offerCandidates");
+      const answerCandsCol = collection(sigRef, "answerCandidates");
       const amIOfferer = currentUser.uid < peerUid;
-      const flushPeerCands = () => { entry.pendingCands.forEach(async (c) => { try { await peerPc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }); entry.pendingCands = []; };
+
+      const flushPeerCands = () => {
+        entry.pendingCands.forEach(async (c) => {
+          try { await peerPc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+        });
+        entry.pendingCands = [];
+      };
 
       if (amIOfferer) {
         peerPc.onicecandidate = (e) => { if (e.candidate) addDoc(offerCandsCol, e.candidate.toJSON()); };
@@ -2632,7 +3164,8 @@
         entry.unsubSig = onSnapshot(sigRef, async (snap) => {
           const data = snap.data();
           if (data?.answer && !peerPc.currentRemoteDescription) {
-            await peerPc.setRemoteDescription(new RTCSessionDescription(data.answer)); flushPeerCands();
+            await peerPc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            flushPeerCands();
           }
         });
 
@@ -2640,16 +3173,19 @@
           snap.docChanges().forEach(async (change) => {
             if (change.type === "added") {
               const c = change.doc.data();
-              if (peerPc.remoteDescription) await peerPc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {}); else entry.pendingCands.push(c);
+              if (peerPc.remoteDescription) await peerPc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+              else entry.pendingCands.push(c);
             }
           });
         });
       } else {
         peerPc.onicecandidate = (e) => { if (e.candidate) addDoc(answerCandsCol, e.candidate.toJSON()); };
+
         entry.unsubSig = onSnapshot(sigRef, async (snap) => {
           const data = snap.data();
           if (data?.offer && !peerPc.currentRemoteDescription) {
-            await peerPc.setRemoteDescription(new RTCSessionDescription(data.offer)); flushPeerCands();
+            await peerPc.setRemoteDescription(new RTCSessionDescription(data.offer));
+            flushPeerCands();
             const rawAnswer = await peerPc.createAnswer();
             const optimizedAnswer = new RTCSessionDescription({ type: rawAnswer.type, sdp: optimizeCallSdp(rawAnswer.sdp, bRate) });
             await peerPc.setLocalDescription(optimizedAnswer);
@@ -2661,7 +3197,8 @@
           snap.docChanges().forEach(async (change) => {
             if (change.type === "added") {
               const c = change.doc.data();
-              if (peerPc.remoteDescription) await peerPc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {}); else entry.pendingCands.push(c);
+              if (peerPc.remoteDescription) await peerPc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+              else entry.pendingCands.push(c);
             }
           });
         });
@@ -2669,59 +3206,108 @@
     }
 
     function cleanupGroupPeer(uid) {
-      const entry = groupPeers[uid]; if (!entry) return;
-      if (entry.unsubSig) entry.unsubSig(); if (entry.unsubCands) entry.unsubCands();
-      try { entry.pc.close(); } catch {} try { entry.audioEl.srcObject = null; entry.audioEl.remove(); } catch {}
-      const tile = document.getElementById("gtile-" + uid); if (tile) tile.remove(); delete groupPeers[uid];
+      const entry = groupPeers[uid];
+      if (!entry) return;
+      if (entry.unsubSig) entry.unsubSig();
+      if (entry.unsubCands) entry.unsubCands();
+      try { entry.pc.close(); } catch {}
+      try { entry.audioEl.srcObject = null; entry.audioEl.remove(); } catch {}
+      const tile = document.getElementById("gtile-" + uid);
+      if (tile) tile.remove();
+      delete groupPeers[uid];
     }
 
     async function leaveGroupCall() {
-      const gid = activeGroupCallId, sid = activeGroupSessionId; endGroupCallLocally();
+      const gid = activeGroupCallId;
+      const sid = activeGroupSessionId;
+      endGroupCallLocally();
+
       if (gid && sid && currentUser) {
         try {
           await deleteDoc(doc(db, "groupCalls", gid, "sessions", sid, "participants", currentUser.uid));
           const remSnap = await getDocs(collection(db, "groupCalls", gid, "sessions", sid, "participants"));
-          let alive = 0; remSnap.forEach((d) => { if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) alive++; });
-          if (alive === 0) await updateDoc(doc(db, "groupCalls", gid), { active: false });
+          let alive = 0;
+          remSnap.forEach((d) => {
+            if ((Date.now() - (d.data().lastPingMs || 0)) < 60000) alive++;
+          });
+          if (alive === 0) {
+            await updateDoc(doc(db, "groupCalls", gid), { active: false });
+          }
         } catch {}
       }
     }
 
     function endGroupCallLocally() {
-      callActive = false; activeGroupCallId = null; activeGroupSessionId = null;
+      callActive = false;
+      activeGroupCallId = null;
+      activeGroupSessionId = null;
+
       if (groupHeartbeatTimer) { clearInterval(groupHeartbeatTimer); groupHeartbeatTimer = null; }
       if (unsubGroupParticipants) { unsubGroupParticipants(); unsubGroupParticipants = null; }
       if (unsubGroupCallRoot) { unsubGroupCallRoot(); unsubGroupCallRoot = null; }
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+
       Object.keys(groupPeers).forEach((uid) => cleanupGroupPeer(uid));
-      groupPeers = {}; groupAudioContainer.innerHTML = ""; groupVideoGrid.innerHTML = ""; groupVideoGrid.style.display = "none";
-      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+      groupPeers = {};
+      groupAudioContainer.innerHTML = "";
+      groupVideoGrid.innerHTML = "";
+      groupVideoGrid.style.display = "none";
+
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
       callOverlay.style.display = "none";
     }
 
+    // ================= 1-ON-1 DIRECT CALLING =================
     function listenForIncomingCalls() {
       if (unsubIncoming) unsubIncoming();
       const q = query(collection(db, "calls"), where("calleeId", "==", currentUser.uid));
-      unsubIncoming = onSnapshot(q, (snapshot) => {
-        let ringingDoc = null;
-        snapshot.forEach((d) => { if (d.data().status === "ringing") ringingDoc = d; });
-        if (ringingDoc && !callActive) {
-          pendingCallDoc = ringingDoc; const data = ringingDoc.data();
-          if (queuedNativeCallAction?.callId === ringingDoc.id && queuedNativeCallAction.action === "accept" && handledNativeCallAction !== "accept:" + ringingDoc.id) {
-            handledNativeCallAction = "accept:" + ringingDoc.id; queuedNativeCallAction = null;
-            setTimeout(() => acceptCallBtn.click(), 250);
+      unsubIncoming = onSnapshot(
+        q,
+        (snapshot) => {
+          let ringingDoc = null;
+          snapshot.forEach((d) => { if (d.data().status === "ringing") ringingDoc = d; });
+
+          if (ringingDoc && !callActive) {
+            pendingCallDoc = ringingDoc;
+            const data = ringingDoc.data();
+
+            if (queuedNativeCallAction?.callId === ringingDoc.id && queuedNativeCallAction.action === "accept" && handledNativeCallAction !== "accept:" + ringingDoc.id) {
+              handledNativeCallAction = "accept:" + ringingDoc.id;
+              queuedNativeCallAction = null;
+              setTimeout(() => acceptCallBtn.click(), 250);
+            }
+
+            incomingCallerName.textContent = data.callerName;
+            if (data.callerPhoto) {
+              incomingIcon.innerHTML = "";
+              const img = document.createElement("img");
+              img.src = data.callerPhoto;
+              incomingIcon.appendChild(img);
+            } else {
+              incomingIcon.textContent = data.callType === "video" ? "📹" : "📞";
+            }
+
+            incomingCallType.textContent = data.callType === "video" ? "ভিডিও কল আসছে..." : "অডিও কল আসছে...";
+            incomingModal.style.display = "flex";
+            startIncomingRing();
+          } else if (!ringingDoc) {
+            pendingCallDoc = null;
+            incomingModal.style.display = "none";
+            stopIncomingRing();
           }
-          incomingCallerName.textContent = data.callerName;
-          if (data.callerPhoto) { incomingIcon.innerHTML = ""; const img = document.createElement("img"); img.src = data.callerPhoto; incomingIcon.appendChild(img); }
-          else incomingIcon.textContent = data.callType === "video" ? "📹" : "📞";
-          incomingCallType.textContent = data.callType === "video" ? "ভিডিও কল আসছে..." : "অডিও কল আসছে...";
-          incomingModal.style.display = "flex"; startIncomingRing();
-        } else if (!ringingDoc) { pendingCallDoc = null; incomingModal.style.display = "none"; stopIncomingRing(); }
-      }, showDbError);
+        },
+        showDbError
+      );
     }
 
     async function setupDirectCallMedia(withVideo, peerName) {
-      callMode = "direct"; currentFacingMode = "user"; currentVideoQuality = "1080p"; isSpeakerOn = withVideo;
+      callMode = "direct";
+      currentFacingMode = "user";
+      currentVideoQuality = "1080p";
+      isSpeakerOn = withVideo;
       resetLocalPip();
       suspendSynthAudioForCall();
 
@@ -2729,15 +3315,21 @@
       remoteVideoStream = new MediaStream();
       remoteAudioStream = new MediaStream();
 
-      localVideo.srcObject = localStream; localVideo.classList.add("mirrored");
+      localVideo.srcObject = localStream;
+      localVideo.classList.add("mirrored");
       remoteVideo.srcObject = remoteVideoStream;
-      remoteVideo.muted = true; // রিমোট ভিডিও ১০০% মিউট (অডিও শুধুমাত্র remoteAudioEl দিয়ে বাজবে, তাই গেরগের হবে না)
+      remoteVideo.muted = true; // রিমোট ভিডিও মিউট থাকবে, অডিও শুধু remoteAudioEl থেকে আসবে
 
       remoteAudioEl.srcObject = remoteAudioStream;
-      remoteAudioEl.muted = false; remoteAudioEl.volume = 1.0;
+      remoteAudioEl.muted = false;
+      remoteAudioEl.volume = 1.0;
 
-      callPeerName.textContent = peerName; callStatusLabel.textContent = "নেটওয়ার্ক সংযুক্ত হচ্ছে...";
-      groupVideoGrid.style.display = "none"; singleVideoStage.style.display = "flex"; callOverlay.style.display = "flex";
+      callPeerName.textContent = peerName;
+      callStatusLabel.textContent = "নেটওয়ার্ক সংযুক্ত হচ্ছে...";
+      groupVideoGrid.style.display = "none";
+      singleVideoStage.style.display = "flex";
+      callOverlay.style.display = "flex";
+
       localPipWrap.style.display = withVideo ? "block" : "none";
       toggleCamBtn.style.display = withVideo ? "inline-block" : "none";
       switchCamBtn.style.display = withVideo ? "inline-block" : "none";
@@ -2746,7 +3338,8 @@
       speakerBtn.style.display = window.PulseNative?.setSpeakerphone ? "inline-block" : "none";
       speakerBtn.textContent = isSpeakerOn ? "🔊 Speaker" : "📱 Ear";
       audioOnlyStage.style.display = withVideo ? "none" : "block";
-      toggleMicBtn.textContent = "🎤 Mute"; toggleCamBtn.textContent = "📷 Cam Off";
+      toggleMicBtn.textContent = "🎤 Mute";
+      toggleCamBtn.textContent = "📷 Cam Off";
 
       pc = new RTCPeerConnection(rtcConfig);
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
@@ -2770,32 +3363,47 @@
         const st = pc.iceConnectionState;
         if (st === "connected" || st === "completed") {
           boostPeerSenders(pc, withVideo ? QUALITY_PRESETS[currentVideoQuality].bitrate : 0);
-          remoteAudioEl.play().catch(() => {}); startCallTimer();
-        } else if (st === "checking") { if (!timerInterval) callStatusLabel.textContent = "সংযোগ স্থাপন হচ্ছে..."; }
-        else if (st === "failed") callStatusLabel.textContent = "❌ সংযোগ ব্যর্থ!";
-        else if (st === "disconnected") callStatusLabel.textContent = "নেটওয়ার্ক দুর্বল...";
+          remoteAudioEl.play().catch(() => {});
+          startCallTimer();
+        } else if (st === "checking") {
+          if (!timerInterval) callStatusLabel.textContent = "সংযোগ স্থাপন হচ্ছে...";
+        } else if (st === "failed") {
+          callStatusLabel.textContent = "❌ সংযোগ ব্যর্থ!";
+        } else if (st === "disconnected") {
+          callStatusLabel.textContent = "নেটওয়ার্ক দুর্বল...";
+        }
       };
     }
 
     function startCallTimer() {
       if (timerInterval) return;
-      let seconds = 0; callStatusLabel.textContent = "🎙️ 00:00";
+      let seconds = 0;
+      callStatusLabel.textContent = "🎙️ 00:00";
       timerInterval = setInterval(() => {
         seconds++;
         callStatusLabel.textContent = `🎙️ ${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
       }, 1000);
     }
 
-    function flushCandidates() { pendingCandidates.forEach(async (c) => { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {} }); pendingCandidates = []; }
+    function flushCandidates() {
+      pendingCandidates.forEach(async (c) => {
+        try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+      });
+      pendingCandidates = [];
+    }
 
     async function initiateDirectCall(withVideo) {
       if (!selectedPeer || callActive) return;
       try {
-        callActive = true; pendingCandidates = [];
+        callActive = true;
+        pendingCandidates = [];
         await setupDirectCallMedia(withVideo, selectedPeer.name || "User");
         callStatusLabel.textContent = "রিং হচ্ছে...";
+
         activeCallRef = doc(collection(db, "calls"));
-        const offerCandidatesCol = collection(activeCallRef, "offerCandidates"), answerCandidatesCol = collection(activeCallRef, "answerCandidates");
+        const offerCandidatesCol = collection(activeCallRef, "offerCandidates");
+        const answerCandidatesCol = collection(activeCallRef, "answerCandidates");
+
         pc.onicecandidate = (e) => { if (e.candidate) addDoc(offerCandidatesCol, e.candidate.toJSON()); };
 
         const rawOffer = await pc.createOffer();
@@ -2804,39 +3412,70 @@
         await pc.setLocalDescription(optimizedOffer);
 
         await setDoc(activeCallRef, {
-          callerId: currentUser.uid, callerName: currentUser.name, callerPhoto: currentUser.photoURL || null,
-          calleeId: selectedPeer.uid, calleeName: selectedPeer.name || "User", callType: withVideo ? "video" : "audio",
-          status: "ringing", offer: { type: optimizedOffer.type, sdp: optimizedOffer.sdp }, answer: null, createdAt: serverTimestamp()
+          callerId: currentUser.uid,
+          callerName: currentUser.name,
+          callerPhoto: currentUser.photoURL || null,
+          calleeId: selectedPeer.uid,
+          calleeName: selectedPeer.name || "User",
+          callType: withVideo ? "video" : "audio",
+          status: "ringing",
+          offer: { type: optimizedOffer.type, sdp: optimizedOffer.sdp },
+          answer: null,
+          createdAt: serverTimestamp()
         });
 
-        sendPushToPeer(selectedPeer, withVideo ? `📹 ${currentUser.name} ভিডিও কল দিচ্ছে...` : `📞 ${currentUser.name} অডিও কল দিচ্ছে...`, "কল রিসিভ করতে ট্যাপ করুন", "incoming_call", { callId: activeCallRef.id });
+        sendPushToPeer(
+          selectedPeer,
+          withVideo ? `📹 ${currentUser.name} ভিডিও কল দিচ্ছে...` : `📞 ${currentUser.name} অডিও কল দিচ্ছে...`,
+          "কল রিসিভ করতে ট্যাপ করুন",
+          "incoming_call",
+          { callId: activeCallRef.id }
+        );
 
         unsubActiveCallDoc = onSnapshot(activeCallRef, async (snap) => {
-          const data = snap.data(); if (!data || data.status === "ended") { endDirectCallLocally(); return; }
-          if (data.answer && pc && !pc.currentRemoteDescription) { await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); flushCandidates(); }
+          const data = snap.data();
+          // অপর পাশ থেকে কেটে দিলে বা রিজেক্ট করলে কলারের কলও সাথে সাথে কাটবে
+          if (!data || data.status === "ended") {
+            endDirectCallLocally();
+            return;
+          }
+          if (data.answer && pc && !pc.currentRemoteDescription) {
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            flushCandidates();
+          }
         });
 
         unsubCallCandidates = onSnapshot(answerCandidatesCol, (snap) => {
           snap.docChanges().forEach(async (change) => {
             if (change.type === "added") {
               const cand = change.doc.data();
-              if (pc && pc.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(cand)); else pendingCandidates.push(cand);
+              if (pc && pc.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(cand));
+              else pendingCandidates.push(cand);
             }
           });
         });
-      } catch (err) { alert("ক্যামেরা/মাইক্রোফোন চালু করা যায়নি: " + err.message); endDirectCallLocally(); }
+      } catch (err) {
+        alert("ক্যামেরা/মাইক্রোফোন চালু করা যায়নি: " + err.message);
+        endDirectCallLocally();
+      }
     }
 
     acceptCallBtn.addEventListener("click", async () => {
-      stopIncomingRing(); if (!pendingCallDoc) return;
+      stopIncomingRing();
+      if (!pendingCallDoc) return;
       try {
-        const callData = pendingCallDoc.data(); activeCallRef = pendingCallDoc.ref;
-        incomingModal.style.display = "none"; callActive = true;
+        const callData = pendingCallDoc.data();
+        activeCallRef = pendingCallDoc.ref;
+        incomingModal.style.display = "none";
+        callActive = true;
+
         const withVideo = callData.callType === "video";
         await setupDirectCallMedia(withVideo, callData.callerName);
         remoteAudioEl.play().catch(() => {});
 
-        const offerCandidatesCol = collection(activeCallRef, "offerCandidates"), answerCandidatesCol = collection(activeCallRef, "answerCandidates");
+        const offerCandidatesCol = collection(activeCallRef, "offerCandidates");
+        const answerCandidatesCol = collection(activeCallRef, "answerCandidates");
+
         pc.onicecandidate = (e) => { if (e.candidate) addDoc(answerCandidatesCol, e.candidate.toJSON()); };
 
         await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
@@ -2845,39 +3484,76 @@
         const optimizedAnswer = new RTCSessionDescription({ type: rawAnswer.type, sdp: optimizeCallSdp(rawAnswer.sdp, bRate) });
         await pc.setLocalDescription(optimizedAnswer);
 
-        await updateDoc(activeCallRef, { answer: { type: optimizedAnswer.type, sdp: optimizedAnswer.sdp }, status: "connected" });
-        unsubActiveCallDoc = onSnapshot(activeCallRef, (snap) => { if (!snap.exists() || snap.data().status === "ended") endDirectCallLocally(); });
-        unsubCallCandidates = onSnapshot(offerCandidatesCol, (snap) => {
-          snap.docChanges().forEach(async (change) => { if (change.type === "added") await pc.addIceCandidate(new RTCIceCandidate(change.doc.data())); });
+        await updateDoc(activeCallRef, {
+          answer: { type: optimizedAnswer.type, sdp: optimizedAnswer.sdp },
+          status: "connected"
         });
-      } catch (err) { alert("কল রিসিভ করতে সমস্যা হয়েছে: " + err.message); await hangUpCall(); }
+
+        unsubActiveCallDoc = onSnapshot(activeCallRef, (snap) => {
+          if (!snap.exists() || snap.data().status === "ended") endDirectCallLocally();
+        });
+
+        unsubCallCandidates = onSnapshot(offerCandidatesCol, (snap) => {
+          snap.docChanges().forEach(async (change) => {
+            if (change.type === "added") await pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+          });
+        });
+      } catch (err) {
+        alert("কল রিসিভ করতে সমস্যা হয়েছে: " + err.message);
+        await hangUpCall();
+      }
     });
 
     declineCallBtn.addEventListener("click", async () => {
       stopIncomingRing();
-      if (pendingCallDoc) await updateDoc(pendingCallDoc.ref, { status: "ended" }).catch(() => {});
-      incomingModal.style.display = "none"; pendingCallDoc = null;
+      if (pendingCallDoc) {
+        // কলারের কল সাথে সাথে কেটে দেওয়া
+        await updateDoc(pendingCallDoc.ref, { status: "ended" }).catch(() => {});
+      }
+      incomingModal.style.display = "none";
+      pendingCallDoc = null;
     });
 
     async function hangUpCall() {
       stopIncomingRing();
-      if (callMode === "group") await leaveGroupCall();
-      else { if (activeCallRef) { try { await updateDoc(activeCallRef, { status: "ended" }); } catch {} } endDirectCallLocally(); }
+      if (callMode === "group") {
+        await leaveGroupCall();
+      } else {
+        if (activeCallRef) {
+          try { await updateDoc(activeCallRef, { status: "ended" }); } catch {}
+        }
+        endDirectCallLocally();
+      }
     }
 
-    function endAnyCallLocally() { if (callMode === "group") endGroupCallLocally(); else endDirectCallLocally(); }
+    function endAnyCallLocally() {
+      if (callMode === "group") endGroupCallLocally();
+      else endDirectCallLocally();
+    }
 
     function endDirectCallLocally() {
-      stopIncomingRing(); callActive = false; activeCallRef = null; pendingCallDoc = null; pendingCandidates = [];
+      stopIncomingRing();
+      callActive = false;
+      activeCallRef = null;
+      pendingCallDoc = null;
+      pendingCandidates = [];
+
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
       if (unsubActiveCallDoc) { unsubActiveCallDoc(); unsubActiveCallDoc = null; }
       if (unsubCallCandidates) { unsubCallCandidates(); unsubCallCandidates = null; }
+
       if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
       if (pc) { pc.close(); pc = null; }
-      remoteAudioEl.srcObject = null; remoteVideo.srcObject = null; localVideo.srcObject = null;
-      remoteVideoStream = null; remoteAudioStream = null;
-      localPipWrap.style.display = "none"; resetLocalPip();
-      callOverlay.style.display = "none"; incomingModal.style.display = "none";
+
+      remoteAudioEl.srcObject = null;
+      remoteVideo.srcObject = null;
+      localVideo.srcObject = null;
+      remoteVideoStream = null;
+      remoteAudioStream = null;
+      localPipWrap.style.display = "none";
+      resetLocalPip();
+      callOverlay.style.display = "none";
+      incomingModal.style.display = "none";
     }
 
     endCallBtn.addEventListener("click", hangUpCall);
@@ -2885,16 +3561,22 @@
     toggleMicBtn.addEventListener("click", () => {
       if (!localStream) return;
       const track = localStream.getAudioTracks()[0];
-      if (track) { track.enabled = !track.enabled; toggleMicBtn.textContent = track.enabled ? "🎤 Mute" : "🔇 Unmute"; }
+      if (track) {
+        track.enabled = !track.enabled;
+        toggleMicBtn.textContent = track.enabled ? "🎤 Mute" : "🔇 Unmute";
+      }
     });
 
     toggleCamBtn.addEventListener("click", () => {
       if (!localStream) return;
       const track = localStream.getVideoTracks()[0];
-      if (track) { track.enabled = !track.enabled; toggleCamBtn.textContent = track.enabled ? "📷 Cam Off" : "📹 Cam On"; }
+      if (track) {
+        track.enabled = !track.enabled;
+        toggleCamBtn.textContent = track.enabled ? "📷 Cam Off" : "📹 Cam On";
+      }
     });
 
-    // ফ্রন্ট / ব্যাক ক্যামেরা সুইচিং
+    // ফ্রন্ট / ব্যাক ক্যামেরা ফ্লিপ (একটিই পরিষ্কার ইভেন্ট)
     switchCamBtn.addEventListener("click", async () => {
       if (!localStream) return;
       const nextFacing = currentFacingMode === "user" ? "environment" : "user";
@@ -2904,7 +3586,10 @@
         if (!newTrack) return;
 
         const oldTrack = localStream.getVideoTracks()[0];
-        if (oldTrack) { localStream.removeTrack(oldTrack); oldTrack.stop(); }
+        if (oldTrack) {
+          localStream.removeTrack(oldTrack);
+          oldTrack.stop();
+        }
         localStream.addTrack(newTrack);
         currentFacingMode = nextFacing;
 
@@ -2919,11 +3604,14 @@
           for (const uid of Object.keys(groupPeers)) {
             const sender = groupPeers[uid].pc.getSenders().find((s) => s.track?.kind === "video");
             if (sender) await sender.replaceTrack(newTrack);
+            boostPeerSenders(groupPeers[uid].pc, Math.min(QUALITY_PRESETS[currentVideoQuality].bitrate, 2500000));
           }
           addOrUpdateGroupTile(currentUser.uid, `${currentUser.name} (আপনি)`, currentUser.photoURL, myProfileData.color, localStream, true, true);
         }
         updateQualityButtonLabel();
-      } catch (err) { alert("ক্যামেরা পরিবর্তন করা যায়নি: " + err.message); }
+      } catch (err) {
+        alert("ক্যামেরা পরিবর্তন করা যায়নি: " + err.message);
+      }
     });
 
     // কোয়ালিটি সুইচিং (1080p -> 4K -> 720p)
